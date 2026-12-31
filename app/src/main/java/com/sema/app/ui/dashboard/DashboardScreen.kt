@@ -1,0 +1,313 @@
+package com.sema.app.ui.dashboard
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.NotificationsPaused
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.sema.app.R
+import com.sema.app.domain.model.AppLanguage
+import com.sema.app.domain.model.SupportedBanks
+import com.sema.app.ui.SemaUiState
+import com.sema.app.ui.components.TransactionCard
+import com.sema.app.ui.components.rememberFormattedDate
+import com.sema.app.ui.theme.DepositContainer
+import com.sema.app.ui.theme.DepositGreen
+import com.sema.app.ui.theme.WarningContainer
+import com.sema.app.ui.theme.WarningRed
+
+@Composable
+fun DashboardScreen(
+    uiState: SemaUiState,
+    hasSmsPermission: Boolean,
+    onRequestSmsPermission: () -> Unit,
+    onToggleMonitoring: (Boolean) -> Unit,
+    onReplayLatest: () -> Unit,
+    onStopSpeaking: () -> Unit,
+    onReplayTransaction: (com.sema.app.domain.model.ParsedTransaction) -> Unit,
+    onViewAllHistory: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val settings = uiState.settings
+    val isAm = settings.language == AppLanguage.AMHARIC
+    val monitoringActive = settings.monitoringEnabled && hasSmsPermission
+
+    val enabledBankNames = settings.enabledBankIds.joinToString(", ") {
+        val def = SupportedBanks.byId(it)
+        if (isAm) def.amharicSpokenName else def.englishSpokenName
+    }.ifBlank { if (isAm) "ምንም አልተመረጠም" else "None selected" }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.sema_logo_icon),
+                    contentDescription = "Sema",
+                    modifier = Modifier.size(44.dp)
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (isAm) "ስማ (Sema)" else "Sema",
+                        style = MaterialTheme.typography.headlineMedium
+                    )
+                    Text(
+                        text = if (isAm) "ከኢንተርኔት ውጭ የባንክ ድምጽ ረዳት" else "Offline Bank Voice Assistant",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        // Status Card
+        item {
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = if (monitoringActive) DepositContainer else WarningContainer,
+                border = BorderStroke(
+                    1.dp,
+                    if (monitoringActive) DepositGreen.copy(alpha = 0.4f) else WarningRed.copy(alpha = 0.4f)
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = if (monitoringActive) Icons.Rounded.NotificationsActive else Icons.Rounded.NotificationsPaused,
+                            contentDescription = null,
+                            tint = if (monitoringActive) DepositGreen else WarningRed,
+                            modifier = Modifier.size(30.dp)
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = when {
+                                    !hasSmsPermission -> if (isAm) "የSMS ፍቃድ ያስፈልጋል" else "SMS Permission Needed"
+                                    settings.monitoringEnabled -> if (isAm) "መልእክት በመከታተል ላይ ነው" else "SMS Monitoring Active"
+                                    else -> if (isAm) "ክትትል ቆሟል" else "Monitoring Paused"
+                                },
+                                style = MaterialTheme.typography.titleLarge,
+                                color = if (monitoringActive) DepositGreen else WarningRed,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = if (isAm) {
+                                    "ቋንቋ፦ ${settings.language.displayAmharic} • ባንክ፦ $enabledBankNames"
+                                } else {
+                                    "Language: ${settings.language.displayEnglish} • Bank: $enabledBankNames"
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        if (hasSmsPermission) {
+                            Switch(
+                                checked = settings.monitoringEnabled,
+                                onCheckedChange = onToggleMonitoring
+                            )
+                        }
+                    }
+
+                    if (!hasSmsPermission) {
+                        Spacer(Modifier.height(12.dp))
+                        FilledTonalButton(
+                            onClick = onRequestSmsPermission,
+                            modifier = Modifier.fillMaxWidth().height(52.dp),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Text(
+                                text = if (isAm) "የSMS ፍቃድ ስጥ" else "Grant SMS Permission",
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Latest Recognized Transaction Hero + Giant Replay Button
+        item {
+            val latest = uiState.latestTransaction
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                tonalElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text(
+                        text = if (isAm) "የመጨረሻ የተነበበ ግብይት" else "Most Recent Transaction",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                    Spacer(Modifier.height(10.dp))
+
+                    if (latest == null) {
+                        Text(
+                            text = if (isAm) "እስካሁን የተመዘገበ የባንክ መልእክት የለም።" else "No bank transactions recorded yet.",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = if (isAm) {
+                                "አዲስ የባንክ SMS ሲደርስ እዚህ ይታያል እና በራሱ ይነበባል።"
+                            } else {
+                                "When a bank SMS arrives, it will appear here and be announced aloud automatically."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        val bankDef = SupportedBanks.byId(latest.bankId)
+                        Text(
+                            text = if (isAm) bankDef.amharicName else bankDef.englishName,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = latest.formattedAmount(),
+                            style = MaterialTheme.typography.displaySmall,
+                            color = DepositGreen,
+                            fontWeight = FontWeight.Bold
+                        )
+                        latest.payerOrRecipient?.let { payer ->
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = (if (isAm) "ከ፦ " else "From: ") + payer,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = latest.transactionDateTimeText ?: rememberFormattedDate(latest.timestampMillis),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        latest.reference?.let { ref ->
+                            Text(
+                                text = (if (isAm) "መለያ፦ " else "Ref: ") + ref,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        Spacer(Modifier.height(18.dp))
+
+                        if (uiState.isSpeaking) {
+                            Button(
+                                onClick = onStopSpeaking,
+                                colors = ButtonDefaults.buttonColors(containerColor = WarningRed),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(70.dp),
+                                shape = RoundedCornerShape(18.dp)
+                            ) {
+                                Icon(Icons.Rounded.Stop, contentDescription = null, modifier = Modifier.size(30.dp))
+                                Spacer(Modifier.width(10.dp))
+                                Text(
+                                    text = if (isAm) "ድምጽ አቁም" else "Stop Speaking",
+                                    style = MaterialTheme.typography.titleLarge
+                                )
+                            }
+                        } else {
+                            Button(
+                                onClick = onReplayLatest,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(70.dp),
+                                shape = RoundedCornerShape(18.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(30.dp)
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                Text(
+                                    text = if (isAm) "የመጨረሻውን ደግመህ አንብብ" else "Replay Last Announcement",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Recent History Section
+        if (uiState.transactions.isNotEmpty()) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (isAm) "የቅርብ ጊዜ ግብይቶች" else "Recent Transactions",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    TextButton(onClick = onViewAllHistory) {
+                        Text(
+                            text = if (isAm) "ሁሉንም እይ" else "View All",
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+            }
+
+            items(uiState.transactions.take(5), key = { it.dedupKey }) { tx ->
+                TransactionCard(
+                    transaction = tx,
+                    language = settings.language,
+                    onReplay = { onReplayTransaction(tx) }
+                )
+            }
+        }
+    }
+}
