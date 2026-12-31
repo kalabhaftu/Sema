@@ -52,7 +52,7 @@ fun HistoryScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 18.dp, vertical = 16.dp)
+            .padding(start = 18.dp, end = 18.dp, top = 16.dp)
     ) {
         Text(
             text = if (isAm) "የግብይት ታሪክ" else "Transaction History",
@@ -90,7 +90,8 @@ fun HistoryScreen(
             )
         } else {
             LazyColumn(
-                contentPadding = PaddingValues(bottom = 24.dp),
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 items(filtered, key = { it.dedupKey }) { tx ->
