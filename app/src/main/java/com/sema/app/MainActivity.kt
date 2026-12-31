@@ -156,6 +156,7 @@ class MainActivity : ComponentActivity() {
                                 onSetSpeechSpeed = viewModel::setSpeechSpeed,
                                 onSetSpeechVolume = viewModel::setSpeechVolume,
                                 onSetOverrideSilentMode = viewModel::setOverrideSilentMode,
+                                onSetSpeakPayerName = viewModel::setSpeakPayerName,
                                 onSetVerbosity = viewModel::setVerbosity,
                                 onPlayVoiceTest = viewModel::playVoiceTest,
                                 onSetCustomPronunciation = viewModel::setCustomPronunciation,

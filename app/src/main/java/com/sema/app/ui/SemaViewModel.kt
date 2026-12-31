@@ -135,6 +135,10 @@ class SemaViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { prefs.setOverrideSilentMode(override) }
     }
 
+    fun setSpeakPayerName(enabled: Boolean) {
+        viewModelScope.launch { prefs.setSpeakPayerName(enabled) }
+    }
+
     fun setVerbosity(verbosity: VerbosityLevel) {
         viewModelScope.launch { prefs.setVerbosity(verbosity) }
     }

@@ -5,6 +5,7 @@ import com.sema.app.domain.model.AppLanguage
 import com.sema.app.domain.model.ParsedTransaction
 import com.sema.app.domain.speech.AmharicClipSequenceBuilder
 import com.sema.app.domain.speech.AnnouncementGenerator
+import com.sema.app.domain.speech.NameNormalizer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -38,20 +39,61 @@ class SpeechCoordinator(
         settings: UserSettings
     ): SpeechResult {
         if (settings.language == AppLanguage.AMHARIC) {
-            val clipIds = AmharicClipSequenceBuilder.build(
-                transaction = transaction,
-                verbosity = settings.verbosity
-            )
+            val spokenPayer = if (settings.speakPayerName) {
+                NameNormalizer.normalizeForSpeech(
+                    rawName = transaction.payerOrRecipient,
+                    customPronunciations = settings.customPronunciations
+                )
+            } else {
+                null
+            }
+            val hybridPlan = if (spokenPayer != null) {
+                AmharicClipSequenceBuilder.buildHybridPlan(transaction, settings.verbosity)
+            } else {
+                null
+            }
+
             return speakMutex.withLock {
                 _isSpeaking.value = true
                 _lastError.value = null
                 try {
-                    val result = amharicEngine.speakClips(
-                        clipIds = clipIds,
-                        speed = settings.speechSpeed,
-                        volume = settings.speechVolume,
-                        overrideSilentMode = settings.overrideSilentMode
-                    )
+                    val result = if (hybridPlan != null && spokenPayer != null) {
+                        val preRes = amharicEngine.speakClips(
+                            clipIds = hybridPlan.prefixClips,
+                            speed = settings.speechSpeed,
+                            volume = settings.speechVolume,
+                            overrideSilentMode = settings.overrideSilentMode
+                        )
+                        val nameRes = englishEngine.speak(
+                            text = spokenPayer,
+                            speed = settings.speechSpeed,
+                            volume = settings.speechVolume,
+                            overrideSilentMode = settings.overrideSilentMode
+                        )
+                        val sufRes = amharicEngine.speakClips(
+                            clipIds = hybridPlan.suffixClips,
+                            speed = settings.speechSpeed,
+                            volume = settings.speechVolume,
+                            overrideSilentMode = settings.overrideSilentMode
+                        )
+                        val totalLatency = preRes.latencyMs + nameRes.latencyMs + sufRes.latencyMs
+                        SpeechResult(
+                            success = preRes.success && sufRes.success,
+                            latencyMs = totalLatency,
+                            errorMessage = nameRes.errorMessage ?: preRes.errorMessage ?: sufRes.errorMessage
+                        )
+                    } else {
+                        val clipIds = AmharicClipSequenceBuilder.build(
+                            transaction = transaction,
+                            verbosity = settings.verbosity
+                        )
+                        amharicEngine.speakClips(
+                            clipIds = clipIds,
+                            speed = settings.speechSpeed,
+                            volume = settings.speechVolume,
+                            overrideSilentMode = settings.overrideSilentMode
+                        )
+                    }
                     if (result.success) {
                         _lastLatencyMs.value = result.latencyMs
                     } else {

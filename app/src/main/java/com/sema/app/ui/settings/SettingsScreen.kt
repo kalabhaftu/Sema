@@ -62,6 +62,7 @@ fun SettingsScreen(
     onSetSpeechSpeed: (Float) -> Unit,
     onSetSpeechVolume: (Float) -> Unit,
     onSetOverrideSilentMode: (Boolean) -> Unit,
+    onSetSpeakPayerName: (Boolean) -> Unit,
     onSetVerbosity: (VerbosityLevel) -> Unit,
     onPlayVoiceTest: () -> Unit,
     onSetCustomPronunciation: (String, String) -> Unit,
@@ -159,6 +160,32 @@ fun SettingsScreen(
                         checked = settings.overrideSilentMode,
                         onCheckedChange = onSetOverrideSilentMode
                     )
+                }
+
+                if (isAm) {
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "የላኪውን ስም በስልኩ ድምጽ አንብብ",
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                            Text(
+                                text = "Hybrid: Android TTS ለስም ብቻ (ጠፍቶ ከሆነ ፈጣን ቅጂዎች ብቻ)",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Switch(
+                            checked = settings.speakPayerName,
+                            onCheckedChange = onSetSpeakPayerName
+                        )
+                    }
                 }
 
                 Spacer(Modifier.height(8.dp))

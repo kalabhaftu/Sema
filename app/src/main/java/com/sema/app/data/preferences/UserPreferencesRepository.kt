@@ -32,6 +32,7 @@ data class UserSettings(
     val speechSpeed: Float = 1.0f,
     val speechVolume: Float = 1.0f,
     val overrideSilentMode: Boolean = false,
+    val speakPayerName: Boolean = true,
     val verbosity: VerbosityLevel = VerbosityLevel.STANDARD,
     val customPronunciations: Map<String, String> = emptyMap()
 )
@@ -51,6 +52,7 @@ class UserPreferencesRepository(private val context: Context) {
         val SPEECH_SPEED = floatPreferencesKey("speech_speed")
         val SPEECH_VOLUME = floatPreferencesKey("speech_volume")
         val OVERRIDE_SILENT = booleanPreferencesKey("override_silent_mode")
+        val SPEAK_PAYER_NAME = booleanPreferencesKey("speak_payer_name")
         val VERBOSITY = stringPreferencesKey("verbosity")
         val CUSTOM_PRONUNCIATIONS = stringPreferencesKey("custom_pronunciations")
     }
@@ -94,6 +96,7 @@ class UserPreferencesRepository(private val context: Context) {
             speechSpeed = (prefs[Keys.SPEECH_SPEED] ?: 1.0f).coerceIn(0.6f, 1.5f),
             speechVolume = (prefs[Keys.SPEECH_VOLUME] ?: 1.0f).coerceIn(0.1f, 1.0f),
             overrideSilentMode = prefs[Keys.OVERRIDE_SILENT] ?: false,
+            speakPayerName = prefs[Keys.SPEAK_PAYER_NAME] ?: true,
             verbosity = verbosity,
             customPronunciations = pronunciations
         )
@@ -189,6 +192,10 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setOverrideSilentMode(override: Boolean) {
         context.semaDataStore.edit { it[Keys.OVERRIDE_SILENT] = override }
+    }
+
+    suspend fun setSpeakPayerName(enabled: Boolean) {
+        context.semaDataStore.edit { it[Keys.SPEAK_PAYER_NAME] = enabled }
     }
 
     suspend fun setVerbosity(verbosity: VerbosityLevel) {

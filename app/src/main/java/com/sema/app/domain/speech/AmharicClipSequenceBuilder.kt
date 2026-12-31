@@ -12,7 +12,73 @@ import kotlin.math.abs
  *
  * This replaces neural TTS inference with near-instant (< 50 ms) offline clip concatenation.
  */
+data class AmharicHybridClipPlan(
+    val prefixClips: List<String>,
+    val suffixClips: List<String>
+)
+
 object AmharicClipSequenceBuilder {
+
+    /**
+     * Splits an announcement into prefix clips (ending with `ከ` / `ለ` / `ወደ`) and suffix clips
+     * so an external offline TTS engine can speak the dynamic payer/recipient name in between.
+     * Returns `null` when the transaction type does not include a payer/recipient slot.
+     */
+    fun buildHybridPlan(
+        transaction: ParsedTransaction,
+        verbosity: VerbosityLevel
+    ): AmharicHybridClipPlan? {
+        val amountClips = buildMoneyClips(transaction.amountMinor)
+        val bankBe = bankClipId(transaction.bankId, isKe = false)
+        return when (transaction.transactionType) {
+            TransactionType.DEPOSIT -> {
+                val prefix = buildList {
+                    add(bankBe)
+                    addAll(amountClips)
+                    add("cur_ke")
+                }
+                val suffix = buildList {
+                    when (verbosity) {
+                        VerbosityLevel.SHORT -> add("tx_dep_short")
+                        VerbosityLevel.STANDARD -> add("tx_dep_std_payer")
+                        VerbosityLevel.DETAILED -> {
+                            add("tx_dep_std_payer")
+                            transaction.balanceMinor?.let { bal ->
+                                add("bal_dep_prefix")
+                                addAll(buildMoneyClips(bal))
+                                add("bal_suffix")
+                            }
+                        }
+                    }
+                }
+                AmharicHybridClipPlan(prefixClips = prefix, suffixClips = suffix)
+            }
+            TransactionType.TRANSFER_OUT -> {
+                val connector = if (verbosity == VerbosityLevel.SHORT) "conn_to_le" else "conn_to_wede"
+                val prefix = buildList {
+                    add(bankBe)
+                    addAll(amountClips)
+                    add(connector)
+                }
+                val suffix = buildList {
+                    when (verbosity) {
+                        VerbosityLevel.SHORT -> add("tx_tr_short")
+                        VerbosityLevel.STANDARD -> add("tx_tr_std")
+                        VerbosityLevel.DETAILED -> {
+                            add("tx_tr_std")
+                            transaction.balanceMinor?.let { bal ->
+                                add("bal_prefix")
+                                addAll(buildMoneyClips(bal))
+                                add("bal_suffix")
+                            }
+                        }
+                    }
+                }
+                AmharicHybridClipPlan(prefixClips = prefix, suffixClips = suffix)
+            }
+            else -> null
+        }
+    }
 
     fun build(transaction: ParsedTransaction, verbosity: VerbosityLevel): List<String> {
         val clips = mutableListOf<String>()
