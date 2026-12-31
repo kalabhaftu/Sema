@@ -1,0 +1,91 @@
+name: Release Android APK
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag name (e.g. v1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Decode release keystore (if configured)
+        id: keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SEMA_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/sema-release.jks"
+            echo "path=$RUNNER_TEMP/sema-release.jks" >> "$GITHUB_OUTPUT"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest --no-daemon
+
+      - name: Build R8-shrunk release APK
+        env:
+          SEMA_KEYSTORE_PATH: ${{ steps.keystore.outputs.path }}
+          SEMA_KEYSTORE_PASSWORD: ${{ secrets.SEMA_KEYSTORE_PASSWORD }}
+          SEMA_KEY_ALIAS: ${{ secrets.SEMA_KEY_ALIAS }}
+          SEMA_KEY_PASSWORD: ${{ secrets.SEMA_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Prepare release artifacts
+        id: artifacts
+        env:
+          SIGNED: ${{ steps.keystore.outputs.signed }}
+          TAG_INPUT: ${{ inputs.tag }}
+        run: |
+          TAG="${TAG_INPUT:-$GITHUB_REF_NAME}"
+          mkdir -p dist
+          if [ "$SIGNED" = "true" ]; then
+            cp app/build/outputs/apk/release/app-release.apk "dist/Sema-${TAG}.apk"
+            echo "apk=dist/Sema-${TAG}.apk" >> "$GITHUB_OUTPUT"
+          else
+            cp app/build/outputs/apk/release/app-release-unsigned.apk "dist/Sema-${TAG}-unsigned.apk"
+            echo "apk=dist/Sema-${TAG}-unsigned.apk" >> "$GITHUB_OUTPUT"
+          fi
+          cp app/build/outputs/mapping/release/mapping.txt "dist/Sema-${TAG}-mapping.txt"
+          ls -lh dist/
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: sema-release-${{ steps.artifacts.outputs.tag }}
+          path: dist/*
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.artifacts.outputs.tag }}
+          name: "Sema ${{ steps.artifacts.outputs.tag }}"
+          generate_release_notes: true
+          files: |
+            ${{ steps.artifacts.outputs.apk }}
+            dist/Sema-${{ steps.artifacts.outputs.tag }}-mapping.txt
