@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sema</string>
+    <string name="notification_channel_name">Sema Voice Announcements</string>
+    <string name="notification_channel_desc">Spoken alerts for incoming bank transactions</string>
+</resources>
