@@ -42,7 +42,7 @@ class SherpaOnnxAmharicEngine(private val context: Context) : SpeechEngine {
                 )
                 val modelConfig = OfflineTtsModelConfig(
                     vits = vits,
-                    numThreads = 2,
+                    numThreads = 4,
                     debug = false,
                     provider = "cpu"
                 )

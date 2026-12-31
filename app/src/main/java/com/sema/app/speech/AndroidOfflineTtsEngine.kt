@@ -138,4 +138,8 @@ class AndroidOfflineTtsEngine(private val context: Context) : SpeechEngine {
     override fun stop() {
         runCatching { tts?.stop() }
     }
+
+    companion object {
+        private const val TAG = "AndroidOfflineTts"
+    }
 }

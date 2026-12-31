@@ -33,17 +33,23 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sema.app.R
 import com.sema.app.domain.model.AppLanguage
 import com.sema.app.domain.model.SupportedBanks
+import com.sema.app.domain.model.TransactionType
 import com.sema.app.ui.SemaUiState
 import com.sema.app.ui.components.TransactionCard
 import com.sema.app.ui.components.rememberFormattedDate
+import com.sema.app.ui.theme.DebitAmber
+import com.sema.app.ui.theme.DebitContainer
 import com.sema.app.ui.theme.DepositContainer
 import com.sema.app.ui.theme.DepositGreen
+import com.sema.app.ui.theme.TransferBlue
+import com.sema.app.ui.theme.TransferContainer
 import com.sema.app.ui.theme.WarningContainer
 import com.sema.app.ui.theme.WarningRed
 
@@ -78,11 +84,18 @@ fun DashboardScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.sema_logo_icon),
-                    contentDescription = "Sema",
-                    modifier = Modifier.size(44.dp)
-                )
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color.White
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.sema_logo_icon),
+                        contentDescription = "Sema",
+                        modifier = Modifier
+                            .size(46.dp)
+                            .padding(4.dp)
+                    )
+                }
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -139,7 +152,7 @@ fun DashboardScreen(
                                     "Language: ${settings.language.displayEnglish} • Bank: $enabledBankNames"
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = Color(0xFF1E293B)
                             )
                         }
                         if (hasSmsPermission) {
@@ -203,16 +216,39 @@ fun DashboardScreen(
                         )
                     } else {
                         val bankDef = SupportedBanks.byId(latest.bankId)
-                        Text(
-                            text = if (isAm) bankDef.amharicName else bankDef.englishName,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
+                        val (badgeBg, badgeFg) = when (latest.transactionType) {
+                            TransactionType.DEPOSIT -> DepositContainer to DepositGreen
+                            TransactionType.WITHDRAWAL -> DebitContainer to DebitAmber
+                            TransactionType.TRANSFER_OUT -> TransferContainer to TransferBlue
+                            else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (isAm) bankDef.amharicName else bankDef.englishName,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Surface(shape = RoundedCornerShape(50), color = badgeBg) {
+                                Text(
+                                    text = if (isAm) latest.transactionType.labelAm else latest.transactionType.labelEn,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = badgeFg,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
                         Spacer(Modifier.height(8.dp))
                         Text(
                             text = latest.formattedAmount(),
                             style = MaterialTheme.typography.displaySmall,
-                            color = DepositGreen,
+                            color = if (latest.transactionType == TransactionType.DEPOSIT) DepositGreen else MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold
                         )
                         latest.payerOrRecipient?.let { payer ->
@@ -241,7 +277,10 @@ fun DashboardScreen(
                         if (uiState.isSpeaking) {
                             Button(
                                 onClick = onStopSpeaking,
-                                colors = ButtonDefaults.buttonColors(containerColor = WarningRed),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = WarningRed,
+                                    contentColor = Color.White
+                                ),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(70.dp),

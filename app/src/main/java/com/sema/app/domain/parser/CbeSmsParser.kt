@@ -48,8 +48,9 @@ class CbeSmsParser : BankSmsParser {
     )
 
     // 5b. Debit transaction: "A debit transaction of ETB 7.00 has occurred on your account 1********5404"
+    // Also handles trailing period like "ETB 5.0. has occurred"
     private val debitTransactionRegex = Regex(
-        """a\s+debit\s+transaction\s+of\s+ETB\s*([\d,]+(?:\.\d*)?)\s+has\s+occurred\s+on\s+your\s+account\s+(\S+?)\.""",
+        """a\s+debit\s+transaction\s+of\s+ETB\s*([\d,]+(?:\.\d*)?)\.?\s+has\s+occurred\s+on\s+your\s+account\s+(\S+?)\.""",
         RegexOption.IGNORE_CASE
     )
 

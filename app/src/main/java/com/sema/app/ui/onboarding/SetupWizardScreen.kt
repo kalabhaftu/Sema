@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -77,11 +78,19 @@ fun SetupWizardScreen(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Image(
-                painter = painterResource(id = R.drawable.sema_logo_icon),
-                contentDescription = "Sema",
-                modifier = Modifier.size(44.dp)
-            )
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Color.White,
+                tonalElevation = 0.dp
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.sema_logo_icon),
+                    contentDescription = "Sema",
+                    modifier = Modifier
+                        .size(46.dp)
+                        .padding(4.dp)
+                )
+            }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
