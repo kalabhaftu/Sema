@@ -177,19 +177,7 @@ class SemaViewModel(application: Application) : AndroidViewModel(application) {
             isVerifiedBank = true
         )
         viewModelScope.launch {
-            val generated = AnnouncementGenerator.generate(
-                transaction = sampleTx,
-                language = settings.language,
-                verbosity = settings.verbosity,
-                customPronunciations = settings.customPronunciations
-            )
-            speech.speakRaw(
-                language = generated.language,
-                speechText = generated.speechText,
-                speed = settings.speechSpeed,
-                volume = settings.speechVolume,
-                overrideSilent = settings.overrideSilentMode
-            )
+            speech.speakTransaction(sampleTx, settings)
         }
     }
 

@@ -3,6 +3,7 @@ package com.sema.app.speech
 import com.sema.app.data.preferences.UserSettings
 import com.sema.app.domain.model.AppLanguage
 import com.sema.app.domain.model.ParsedTransaction
+import com.sema.app.domain.speech.AmharicClipSequenceBuilder
 import com.sema.app.domain.speech.AnnouncementGenerator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -11,7 +12,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 class SpeechCoordinator(
-    private val amharicEngine: SherpaOnnxAmharicEngine,
+    private val amharicEngine: AmharicClipEngine,
     private val englishEngine: AndroidOfflineTtsEngine
 ) {
     private val speakMutex = Mutex()
@@ -36,6 +37,33 @@ class SpeechCoordinator(
         transaction: ParsedTransaction,
         settings: UserSettings
     ): SpeechResult {
+        if (settings.language == AppLanguage.AMHARIC) {
+            val clipIds = AmharicClipSequenceBuilder.build(
+                transaction = transaction,
+                verbosity = settings.verbosity
+            )
+            return speakMutex.withLock {
+                _isSpeaking.value = true
+                _lastError.value = null
+                try {
+                    val result = amharicEngine.speakClips(
+                        clipIds = clipIds,
+                        speed = settings.speechSpeed,
+                        volume = settings.speechVolume,
+                        overrideSilentMode = settings.overrideSilentMode
+                    )
+                    if (result.success) {
+                        _lastLatencyMs.value = result.latencyMs
+                    } else {
+                        _lastError.value = result.errorMessage
+                    }
+                    result
+                } finally {
+                    _isSpeaking.value = false
+                }
+            }
+        }
+
         val generated = AnnouncementGenerator.generate(
             transaction = transaction,
             language = settings.language,

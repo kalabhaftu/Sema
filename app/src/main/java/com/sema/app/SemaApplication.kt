@@ -5,8 +5,8 @@ import com.sema.app.data.inbox.InboxScanner
 import com.sema.app.data.local.SemaDatabase
 import com.sema.app.data.preferences.UserPreferencesRepository
 import com.sema.app.domain.parser.BankParserRegistry
+import com.sema.app.speech.AmharicClipEngine
 import com.sema.app.speech.AndroidOfflineTtsEngine
-import com.sema.app.speech.SherpaOnnxAmharicEngine
 import com.sema.app.speech.SpeechCoordinator
 
 class SemaApplication : Application() {
@@ -20,7 +20,7 @@ class SemaApplication : Application() {
             transactionDao = database.transactionDao()
         )
     }
-    val amharicEngine: SherpaOnnxAmharicEngine by lazy { SherpaOnnxAmharicEngine(this) }
+    val amharicEngine: AmharicClipEngine by lazy { AmharicClipEngine(this) }
     val englishEngine: AndroidOfflineTtsEngine by lazy { AndroidOfflineTtsEngine(this) }
     val speechCoordinator: SpeechCoordinator by lazy {
         SpeechCoordinator(
