@@ -10,6 +10,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.sema.app.domain.model.AppLanguage
+import com.sema.app.domain.model.AppThemeMode
+import com.sema.app.domain.model.AppThemeStyle
 import com.sema.app.domain.model.BankId
 import com.sema.app.domain.model.SupportedBanks
 import com.sema.app.domain.model.TransactionType
@@ -27,6 +29,9 @@ data class UserSettings(
     val monitoringEnabled: Boolean = true,
     val language: AppLanguage = AppLanguage.AMHARIC,
     val uiLanguage: AppLanguage = AppLanguage.AMHARIC,
+    val themeStyle: AppThemeStyle = AppThemeStyle.EMERALD,
+    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    val lastTab: String = "HOME",
     val enabledBankIds: Set<BankId> = SupportedBanks.all.map { it.id }.toSet(),
     val customSendersByBank: Map<BankId, Set<String>> = emptyMap(),
     val globalCustomSenders: Set<String> = emptySet(),
@@ -50,6 +55,9 @@ class UserPreferencesRepository(private val context: Context) {
         val MONITORING_ENABLED = booleanPreferencesKey("monitoring_enabled")
         val LANGUAGE = stringPreferencesKey("language")
         val UI_LANGUAGE = stringPreferencesKey("ui_language")
+        val THEME_STYLE = stringPreferencesKey("theme_style")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val LAST_TAB = stringPreferencesKey("last_tab")
         val ENABLED_BANKS = stringSetPreferencesKey("enabled_banks")
         val CUSTOM_SENDERS_BY_BANK = stringPreferencesKey("custom_senders_by_bank")
         val GLOBAL_CUSTOM_SENDERS = stringSetPreferencesKey("global_custom_senders")
@@ -72,6 +80,16 @@ class UserPreferencesRepository(private val context: Context) {
         val uiLang = prefs[Keys.UI_LANGUAGE]?.let { code ->
             AppLanguage.entries.firstOrNull { it.code == code }
         } ?: lang
+
+        val themeStyle = prefs[Keys.THEME_STYLE]?.let { name ->
+            AppThemeStyle.entries.firstOrNull { it.name == name }
+        } ?: AppThemeStyle.EMERALD
+
+        val themeMode = prefs[Keys.THEME_MODE]?.let { name ->
+            AppThemeMode.entries.firstOrNull { it.name == name }
+        } ?: AppThemeMode.SYSTEM
+
+        val lastTab = prefs[Keys.LAST_TAB] ?: "HOME"
 
         val banks = prefs[Keys.ENABLED_BANKS]?.mapNotNull { BankId.fromId(it) }?.toSet()
             ?: SupportedBanks.all.map { it.id }.toSet()
@@ -101,6 +119,9 @@ class UserPreferencesRepository(private val context: Context) {
             monitoringEnabled = prefs[Keys.MONITORING_ENABLED] ?: true,
             language = lang,
             uiLanguage = uiLang,
+            themeStyle = themeStyle,
+            themeMode = themeMode,
+            lastTab = lastTab,
             enabledBankIds = banks,
             customSendersByBank = customByBank,
             globalCustomSenders = prefs[Keys.GLOBAL_CUSTOM_SENDERS] ?: emptySet(),
@@ -132,6 +153,18 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setUiLanguage(language: AppLanguage) {
         context.semaDataStore.edit { it[Keys.UI_LANGUAGE] = language.code }
+    }
+
+    suspend fun setThemeStyle(style: AppThemeStyle) {
+        context.semaDataStore.edit { it[Keys.THEME_STYLE] = style.name }
+    }
+
+    suspend fun setThemeMode(mode: AppThemeMode) {
+        context.semaDataStore.edit { it[Keys.THEME_MODE] = mode.name }
+    }
+
+    suspend fun setLastTab(tab: String) {
+        context.semaDataStore.edit { it[Keys.LAST_TAB] = tab }
     }
 
     suspend fun setBankEnabled(bankId: BankId, enabled: Boolean) {

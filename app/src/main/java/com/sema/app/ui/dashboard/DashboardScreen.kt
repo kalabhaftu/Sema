@@ -99,11 +99,16 @@ fun DashboardScreen(
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (isAm) "ስማ (Sema)" else "Sema",
+                        text = if (isAm) "ስማ" else "Sema",
                         style = MaterialTheme.typography.headlineMedium
                     )
+                    val depositCount = uiState.transactions.count { it.transactionType == TransactionType.DEPOSIT }
                     Text(
-                        text = if (isAm) "ከኢንተርኔት ውጭ የባንክ ድምጽ ረዳት" else "Offline Bank Voice Assistant",
+                        text = if (isAm) {
+                            "$depositCount ገቢዎች ተመዝግበዋል"
+                        } else {
+                            "$depositCount deposits saved"
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ስማ</string>
+    <string name="notification_channel_name">የስማ የድምጽ ማስታወቂያዎች</string>
+    <string name="notification_channel_desc">ገቢ የባንክ መልእክቶችን በራስ-ሰር ለማንበብ ያገለግላል</string>
+</resources>

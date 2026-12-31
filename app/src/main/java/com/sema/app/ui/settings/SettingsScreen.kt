@@ -42,6 +42,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sema.app.domain.model.AppLanguage
+import com.sema.app.domain.model.AppThemeMode
+import com.sema.app.domain.model.AppThemeStyle
 import com.sema.app.domain.model.BankId
 import com.sema.app.domain.model.SupportedBanks
 import com.sema.app.domain.model.TransactionType
@@ -56,6 +58,8 @@ fun SettingsScreen(
     onRequestPermissions: () -> Unit,
     onSetLanguage: (AppLanguage) -> Unit,
     onSetUiLanguage: (AppLanguage) -> Unit,
+    onSetThemeStyle: (AppThemeStyle) -> Unit,
+    onSetThemeMode: (AppThemeMode) -> Unit,
     onToggleBank: (BankId, Boolean) -> Unit,
     onAddGlobalSender: (String) -> Unit,
     onRemoveGlobalSender: (String) -> Unit,
@@ -148,6 +152,63 @@ fun SettingsScreen(
                         Text("Check / Install Offline English Voice Data")
                     }
                 }
+            }
+        }
+
+        // 1b. Theme & Appearance (Material 3)
+        item {
+            SettingsSectionCard(title = if (isAm) "ገጽታ እና ቀለም (Material 3)" else "Theme & Appearance") {
+                Text(
+                    text = if (isAm) "የቀለም ገጽታ" else "Color Theme",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    AppThemeStyle.entries.forEach { style ->
+                        FilterChip(
+                            selected = settings.themeStyle == style,
+                            onClick = { onSetThemeStyle(style) },
+                            label = {
+                                Text(
+                                    text = if (isAm) style.labelAm else style.labelEn,
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = if (isAm) "ብሩህ / ጨለማ ሁኔታ" else "Appearance Mode",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    AppThemeMode.entries.forEach { mode ->
+                        FilterChip(
+                            selected = settings.themeMode == mode,
+                            onClick = { onSetThemeMode(mode) },
+                            label = {
+                                Text(
+                                    text = if (isAm) mode.labelAm else mode.labelEn,
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = if (isAm) {
+                        "ስማ • ከኢንተርኔት ውጭ የሚሰራ የባንክ ድምጽ ረዳት"
+                    } else {
+                        "Sema • Offline Bank SMS Voice Assistant"
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 

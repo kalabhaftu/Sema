@@ -39,3 +39,16 @@ enum class VerbosityLevel(val labelEn: String, val labelAm: String) {
     STANDARD("Standard", "መደበኛ"),
     DETAILED("Detailed", "ዝርዝር")
 }
+
+enum class AppThemeStyle(val labelEn: String, val labelAm: String) {
+    EMERALD("Emerald", "አረንጓዴ"),
+    OCEAN("Ocean", "ሰማያዊ"),
+    AMBER("Amber", "ወርቃማ"),
+    DYNAMIC("Wallpaper", "የስልክ ቀለም")
+}
+
+enum class AppThemeMode(val labelEn: String, val labelAm: String) {
+    SYSTEM("System", "የስልክ"),
+    LIGHT("Light", "ብሩህ"),
+    DARK("Dark", "ጨለማ")
+}

@@ -7,6 +7,8 @@ import com.sema.app.SemaApplication
 import com.sema.app.data.inbox.InboxScanResult
 import com.sema.app.data.preferences.UserSettings
 import com.sema.app.domain.model.AppLanguage
+import com.sema.app.domain.model.AppThemeMode
+import com.sema.app.domain.model.AppThemeStyle
 import com.sema.app.domain.model.BankId
 import com.sema.app.domain.model.ParsedTransaction
 import com.sema.app.domain.model.TransactionType
@@ -99,6 +101,18 @@ class SemaViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             prefs.setUiLanguage(language)
         }
+    }
+
+    fun setThemeStyle(style: AppThemeStyle) {
+        viewModelScope.launch { prefs.setThemeStyle(style) }
+    }
+
+    fun setThemeMode(mode: AppThemeMode) {
+        viewModelScope.launch { prefs.setThemeMode(mode) }
+    }
+
+    fun setLastTab(tab: String) {
+        viewModelScope.launch { prefs.setLastTab(tab) }
     }
 
     fun setMonitoringEnabled(enabled: Boolean) {

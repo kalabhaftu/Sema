@@ -53,10 +53,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
-            SemaTheme {
-                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            SemaTheme(
+                themeStyle = uiState.settings.themeStyle,
+                themeMode = uiState.settings.themeMode
+            ) {
                 var hasSmsPermission by remember { mutableStateOf(checkSmsPermission()) }
-                var selectedTab by remember { mutableStateOf(SemaTab.HOME) }
+                val selectedTab = remember(uiState.settings.lastTab) {
+                    SemaTab.entries.firstOrNull { it.name == uiState.settings.lastTab } ?: SemaTab.HOME
+                }
 
                 val permissionLauncher = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -105,22 +110,25 @@ class MainActivity : ComponentActivity() {
                     val isAm = uiState.settings.uiLanguage == AppLanguage.AMHARIC
                     Scaffold(
                         bottomBar = {
-                            NavigationBar {
+                            NavigationBar(
+                                containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow,
+                                contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface
+                            ) {
                                 NavigationBarItem(
                                     selected = selectedTab == SemaTab.HOME,
-                                    onClick = { selectedTab = SemaTab.HOME },
+                                    onClick = { viewModel.setLastTab(SemaTab.HOME.name) },
                                     icon = { Icon(Icons.Rounded.Home, contentDescription = null) },
                                     label = { Text(if (isAm) "መነሻ" else "Home") }
                                 )
                                 NavigationBarItem(
                                     selected = selectedTab == SemaTab.HISTORY,
-                                    onClick = { selectedTab = SemaTab.HISTORY },
+                                    onClick = { viewModel.setLastTab(SemaTab.HISTORY.name) },
                                     icon = { Icon(Icons.Rounded.History, contentDescription = null) },
                                     label = { Text(if (isAm) "ታሪክ" else "History") }
                                 )
                                 NavigationBarItem(
                                     selected = selectedTab == SemaTab.SETTINGS,
-                                    onClick = { selectedTab = SemaTab.SETTINGS },
+                                    onClick = { viewModel.setLastTab(SemaTab.SETTINGS.name) },
                                     icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
                                     label = { Text(if (isAm) "ቅንብር" else "Settings") }
                                 )
@@ -136,7 +144,7 @@ class MainActivity : ComponentActivity() {
                                 onReplayLatest = viewModel::replayLatest,
                                 onStopSpeaking = viewModel::stopSpeaking,
                                 onReplayTransaction = viewModel::replayTransaction,
-                                onViewAllHistory = { selectedTab = SemaTab.HISTORY },
+                                onViewAllHistory = { viewModel.setLastTab(SemaTab.HISTORY.name) },
                                 modifier = Modifier.padding(innerPadding)
                             )
                             SemaTab.HISTORY -> HistoryScreen(
@@ -150,6 +158,8 @@ class MainActivity : ComponentActivity() {
                                 onRequestPermissions = requestPermissions,
                                 onSetLanguage = viewModel::setLanguage,
                                 onSetUiLanguage = viewModel::setUiLanguage,
+                                onSetThemeStyle = viewModel::setThemeStyle,
+                                onSetThemeMode = viewModel::setThemeMode,
                                 onToggleBank = viewModel::setBankEnabled,
                                 onAddGlobalSender = viewModel::addGlobalCustomSender,
                                 onRemoveGlobalSender = viewModel::removeGlobalCustomSender,
