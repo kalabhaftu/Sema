@@ -39,7 +39,7 @@ android {
     }
 
     androidResources {
-        noCompress += listOf("wav")
+        noCompress += listOf("wav", "ogg")
     }
 
     packaging {

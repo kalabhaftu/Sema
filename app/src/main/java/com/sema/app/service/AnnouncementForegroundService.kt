@@ -101,24 +101,25 @@ class AnnouncementForegroundService : Service() {
             return
         }
 
-        speakTransaction(app, parsed, settings)
+        speakTransaction(app, parsed, settings, repeatCount = settings.repeatCount)
     }
 
     private suspend fun handleReplayLatest() {
         val app = application as SemaApplication
         val latest = app.database.transactionDao().getLatest()?.toDomain() ?: return
         val settings = app.preferencesRepository.snapshot()
-        speakTransaction(app, latest, settings)
+        speakTransaction(app, latest, settings, repeatCount = 1)
     }
 
     private suspend fun speakTransaction(
         app: SemaApplication,
         tx: ParsedTransaction,
-        settings: com.sema.app.data.preferences.UserSettings
+        settings: com.sema.app.data.preferences.UserSettings,
+        repeatCount: Int = 1
     ) {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.notify(NOTIFICATION_ID, buildNotification("Reading ${tx.bankName}: ${tx.formattedAmount()}"))
-        app.speechCoordinator.speakTransaction(tx, settings)
+        app.speechCoordinator.speakTransaction(tx, settings, repeatCount = repeatCount)
     }
 
     private fun acquireShortWakeLock(): PowerManager.WakeLock? {

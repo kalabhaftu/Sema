@@ -102,7 +102,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 } else {
-                    val isAm = uiState.settings.language == AppLanguage.AMHARIC
+                    val isAm = uiState.settings.uiLanguage == AppLanguage.AMHARIC
                     Scaffold(
                         bottomBar = {
                             NavigationBar {
@@ -149,6 +149,7 @@ class MainActivity : ComponentActivity() {
                                 hasSmsPermission = hasSmsPermission,
                                 onRequestPermissions = requestPermissions,
                                 onSetLanguage = viewModel::setLanguage,
+                                onSetUiLanguage = viewModel::setUiLanguage,
                                 onToggleBank = viewModel::setBankEnabled,
                                 onAddGlobalSender = viewModel::addGlobalCustomSender,
                                 onRemoveGlobalSender = viewModel::removeGlobalCustomSender,
@@ -157,6 +158,8 @@ class MainActivity : ComponentActivity() {
                                 onSetSpeechVolume = viewModel::setSpeechVolume,
                                 onSetOverrideSilentMode = viewModel::setOverrideSilentMode,
                                 onSetSpeakPayerName = viewModel::setSpeakPayerName,
+                                onSetUsePhoneTtsForUnknownNames = viewModel::setUsePhoneTtsForUnknownNames,
+                                onSetRepeatCount = viewModel::setRepeatCount,
                                 onSetVerbosity = viewModel::setVerbosity,
                                 onPlayVoiceTest = viewModel::playVoiceTest,
                                 onSetCustomPronunciation = viewModel::setCustomPronunciation,

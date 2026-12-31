@@ -66,7 +66,7 @@ fun DashboardScreen(
     modifier: Modifier = Modifier
 ) {
     val settings = uiState.settings
-    val isAm = settings.language == AppLanguage.AMHARIC
+    val isAm = settings.uiLanguage == AppLanguage.AMHARIC
     val monitoringActive = settings.monitoringEnabled && hasSmsPermission
 
     val enabledBankNames = settings.enabledBankIds.joinToString(", ") {
@@ -319,8 +319,9 @@ fun DashboardScreen(
             }
         }
 
-        // Recent History Section
-        if (uiState.transactions.isNotEmpty()) {
+        // Recent Deposits Section (Home shows deposits only; full in/out stays in History tab)
+        val recentDeposits = uiState.transactions.filter { it.transactionType == TransactionType.DEPOSIT }
+        if (recentDeposits.isNotEmpty()) {
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -328,7 +329,7 @@ fun DashboardScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (isAm) "የቅርብ ጊዜ ግብይቶች" else "Recent Transactions",
+                        text = if (isAm) "የቅርብ ጊዜ ገቢዎች" else "Recent Deposits",
                         style = MaterialTheme.typography.titleLarge
                     )
                     TextButton(onClick = onViewAllHistory) {
@@ -340,10 +341,10 @@ fun DashboardScreen(
                 }
             }
 
-            items(uiState.transactions.take(5), key = { it.dedupKey }) { tx ->
+            items(recentDeposits.take(5), key = { it.dedupKey }) { tx ->
                 TransactionCard(
                     transaction = tx,
-                    language = settings.language,
+                    language = settings.uiLanguage,
                     onReplay = { onReplayTransaction(tx) }
                 )
             }

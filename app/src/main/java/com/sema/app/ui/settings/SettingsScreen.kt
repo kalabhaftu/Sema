@@ -55,6 +55,7 @@ fun SettingsScreen(
     hasSmsPermission: Boolean,
     onRequestPermissions: () -> Unit,
     onSetLanguage: (AppLanguage) -> Unit,
+    onSetUiLanguage: (AppLanguage) -> Unit,
     onToggleBank: (BankId, Boolean) -> Unit,
     onAddGlobalSender: (String) -> Unit,
     onRemoveGlobalSender: (String) -> Unit,
@@ -63,6 +64,8 @@ fun SettingsScreen(
     onSetSpeechVolume: (Float) -> Unit,
     onSetOverrideSilentMode: (Boolean) -> Unit,
     onSetSpeakPayerName: (Boolean) -> Unit,
+    onSetUsePhoneTtsForUnknownNames: (Boolean) -> Unit,
+    onSetRepeatCount: (Int) -> Unit,
     onSetVerbosity: (VerbosityLevel) -> Unit,
     onPlayVoiceTest: () -> Unit,
     onSetCustomPronunciation: (String, String) -> Unit,
@@ -71,7 +74,7 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val settings = uiState.settings
-    val isAm = settings.language == AppLanguage.AMHARIC
+    val isAm = settings.uiLanguage == AppLanguage.AMHARIC
     var newSender by remember { mutableStateOf("") }
     var rawNameInput by remember { mutableStateOf("") }
     var spokenNameInput by remember { mutableStateOf("") }
@@ -88,9 +91,34 @@ fun SettingsScreen(
             )
         }
 
-        // 1. Language
+        // 1. Language (App UI vs Read-Out-Loud Voice)
         item {
-            SettingsSectionCard(title = if (isAm) "የድምጽ ቋንቋ" else "Preferred Language") {
+            SettingsSectionCard(title = if (isAm) "ቋንቋ (የመተግበሪያ እና የድምጽ)" else "Language (App & Voice)") {
+                Text(
+                    text = if (isAm) "የመተግበሪያ ቋንቋ (ጽሑፍ / ቁልፎች)" else "App Language (Menus & Labels)",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    AppLanguage.entries.forEach { lang ->
+                        val selected = settings.uiLanguage == lang
+                        FilterChip(
+                            selected = selected,
+                            onClick = { onSetUiLanguage(lang) },
+                            label = {
+                                Text(
+                                    text = if (lang == AppLanguage.AMHARIC) "አማርኛ" else "English",
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = if (isAm) "የድምጽ ቋንቋ (የሚነበብበት)" else "Voice / Read-Out-Loud Language",
+                    style = MaterialTheme.typography.titleMedium
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     AppLanguage.entries.forEach { lang ->
                         val selected = settings.language == lang
@@ -162,7 +190,31 @@ fun SettingsScreen(
                     )
                 }
 
-                if (isAm) {
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (isAm) "የላኪውን ስም አንብብ" else "Read Payer Name Out Loud",
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Text(
+                            text = if (isAm) "1,949 የተቀረጹ የአማርኛ ስም ድምጾችን ይጠቀማል" else "Uses the 1,949 pre-recorded Amharic name clips",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Switch(
+                        checked = settings.speakPayerName,
+                        onCheckedChange = onSetSpeakPayerName
+                    )
+                }
+
+                if (settings.speakPayerName && settings.language == AppLanguage.AMHARIC) {
                     Spacer(Modifier.height(4.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -171,19 +223,39 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "የላኪውን ስም በስልኩ ድምጽ አንብብ",
+                                text = if (isAm) "ያልተገኙ ስሞችን በስልኩ ድምጽ አንብብ" else "Use Phone TTS for Unknown Names",
                                 style = MaterialTheme.typography.bodyLarge
                             )
                             Text(
-                                text = "Hybrid: Android TTS ለስም ብቻ (ጠፍቶ ከሆነ ፈጣን ቅጂዎች ብቻ)",
+                                text = if (isAm) "በ1,949 ቅጂዎች ውስጥ ከሌለ ብቻ የስልኩን ድምጽ ይጠቀማል" else "Only speaks unmatched names with Android's built-in voice",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Spacer(Modifier.width(8.dp))
                         Switch(
-                            checked = settings.speakPayerName,
-                            onCheckedChange = onSetSpeakPayerName
+                            checked = settings.usePhoneTtsForUnknownNames,
+                            onCheckedChange = onSetUsePhoneTtsForUnknownNames
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = if (isAm) "አዲስ SMS ሲገባ ስንት ጊዜ ይነበብ" else "Repeat Incoming Announcement",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    listOf(1, 2, 3).forEach { count ->
+                        FilterChip(
+                            selected = settings.repeatCount == count,
+                            onClick = { onSetRepeatCount(count) },
+                            label = {
+                                Text(
+                                    text = if (isAm) "${count}× ጊዜ" else "${count}×",
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
                         )
                     }
                 }

@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.sema.app.domain.model.AppLanguage
 import com.sema.app.domain.model.BankId
+import com.sema.app.domain.model.SupportedBanks
 import com.sema.app.domain.model.TransactionType
 import com.sema.app.domain.model.VerbosityLevel
 import kotlinx.coroutines.flow.Flow
@@ -25,7 +26,8 @@ data class UserSettings(
     val onboardingCompleted: Boolean = false,
     val monitoringEnabled: Boolean = true,
     val language: AppLanguage = AppLanguage.AMHARIC,
-    val enabledBankIds: Set<BankId> = setOf(BankId.CBE),
+    val uiLanguage: AppLanguage = AppLanguage.AMHARIC,
+    val enabledBankIds: Set<BankId> = SupportedBanks.all.map { it.id }.toSet(),
     val customSendersByBank: Map<BankId, Set<String>> = emptyMap(),
     val globalCustomSenders: Set<String> = emptySet(),
     val enabledTransactionTypes: Set<TransactionType> = setOf(TransactionType.DEPOSIT),
@@ -33,6 +35,8 @@ data class UserSettings(
     val speechVolume: Float = 1.0f,
     val overrideSilentMode: Boolean = false,
     val speakPayerName: Boolean = true,
+    val usePhoneTtsForUnknownNames: Boolean = false,
+    val repeatCount: Int = 2,
     val verbosity: VerbosityLevel = VerbosityLevel.STANDARD,
     val customPronunciations: Map<String, String> = emptyMap()
 )
@@ -45,6 +49,7 @@ class UserPreferencesRepository(private val context: Context) {
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val MONITORING_ENABLED = booleanPreferencesKey("monitoring_enabled")
         val LANGUAGE = stringPreferencesKey("language")
+        val UI_LANGUAGE = stringPreferencesKey("ui_language")
         val ENABLED_BANKS = stringSetPreferencesKey("enabled_banks")
         val CUSTOM_SENDERS_BY_BANK = stringPreferencesKey("custom_senders_by_bank")
         val GLOBAL_CUSTOM_SENDERS = stringSetPreferencesKey("global_custom_senders")
@@ -53,6 +58,8 @@ class UserPreferencesRepository(private val context: Context) {
         val SPEECH_VOLUME = floatPreferencesKey("speech_volume")
         val OVERRIDE_SILENT = booleanPreferencesKey("override_silent_mode")
         val SPEAK_PAYER_NAME = booleanPreferencesKey("speak_payer_name")
+        val USE_PHONE_TTS_UNKNOWN_NAMES = booleanPreferencesKey("use_phone_tts_unknown_names")
+        val REPEAT_COUNT = androidx.datastore.preferences.core.intPreferencesKey("repeat_count")
         val VERBOSITY = stringPreferencesKey("verbosity")
         val CUSTOM_PRONUNCIATIONS = stringPreferencesKey("custom_pronunciations")
     }
@@ -62,8 +69,12 @@ class UserPreferencesRepository(private val context: Context) {
             AppLanguage.entries.firstOrNull { it.code == code }
         } ?: AppLanguage.AMHARIC
 
+        val uiLang = prefs[Keys.UI_LANGUAGE]?.let { code ->
+            AppLanguage.entries.firstOrNull { it.code == code }
+        } ?: lang
+
         val banks = prefs[Keys.ENABLED_BANKS]?.mapNotNull { BankId.fromId(it) }?.toSet()
-            ?: setOf(BankId.CBE)
+            ?: SupportedBanks.all.map { it.id }.toSet()
 
         val txTypes = prefs[Keys.ENABLED_TX_TYPES]?.mapNotNull { name ->
             TransactionType.entries.firstOrNull { it.name == name }
@@ -89,6 +100,7 @@ class UserPreferencesRepository(private val context: Context) {
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
             monitoringEnabled = prefs[Keys.MONITORING_ENABLED] ?: true,
             language = lang,
+            uiLanguage = uiLang,
             enabledBankIds = banks,
             customSendersByBank = customByBank,
             globalCustomSenders = prefs[Keys.GLOBAL_CUSTOM_SENDERS] ?: emptySet(),
@@ -97,6 +109,8 @@ class UserPreferencesRepository(private val context: Context) {
             speechVolume = (prefs[Keys.SPEECH_VOLUME] ?: 1.0f).coerceIn(0.1f, 1.0f),
             overrideSilentMode = prefs[Keys.OVERRIDE_SILENT] ?: false,
             speakPayerName = prefs[Keys.SPEAK_PAYER_NAME] ?: true,
+            usePhoneTtsForUnknownNames = prefs[Keys.USE_PHONE_TTS_UNKNOWN_NAMES] ?: false,
+            repeatCount = (prefs[Keys.REPEAT_COUNT] ?: 2).coerceIn(1, 3),
             verbosity = verbosity,
             customPronunciations = pronunciations
         )
@@ -116,9 +130,14 @@ class UserPreferencesRepository(private val context: Context) {
         context.semaDataStore.edit { it[Keys.LANGUAGE] = language.code }
     }
 
+    suspend fun setUiLanguage(language: AppLanguage) {
+        context.semaDataStore.edit { it[Keys.UI_LANGUAGE] = language.code }
+    }
+
     suspend fun setBankEnabled(bankId: BankId, enabled: Boolean) {
         context.semaDataStore.edit { prefs ->
-            val current = prefs[Keys.ENABLED_BANKS]?.toMutableSet() ?: mutableSetOf(BankId.CBE.id)
+            val current = prefs[Keys.ENABLED_BANKS]?.toMutableSet()
+                ?: SupportedBanks.all.map { it.id.id }.toMutableSet()
             if (enabled) current.add(bankId.id) else current.remove(bankId.id)
             prefs[Keys.ENABLED_BANKS] = current
         }
@@ -196,6 +215,14 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setSpeakPayerName(enabled: Boolean) {
         context.semaDataStore.edit { it[Keys.SPEAK_PAYER_NAME] = enabled }
+    }
+
+    suspend fun setUsePhoneTtsForUnknownNames(enabled: Boolean) {
+        context.semaDataStore.edit { it[Keys.USE_PHONE_TTS_UNKNOWN_NAMES] = enabled }
+    }
+
+    suspend fun setRepeatCount(count: Int) {
+        context.semaDataStore.edit { it[Keys.REPEAT_COUNT] = count.coerceIn(1, 3) }
     }
 
     suspend fun setVerbosity(verbosity: VerbosityLevel) {

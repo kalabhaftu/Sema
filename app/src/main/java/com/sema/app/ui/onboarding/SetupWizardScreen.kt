@@ -66,7 +66,7 @@ fun SetupWizardScreen(
 ) {
     var step by remember { mutableIntStateOf(1) }
     val totalSteps = 6
-    val lang = uiState.settings.language
+    val lang = uiState.settings.uiLanguage
     val isAm = lang == AppLanguage.AMHARIC
 
     Column(

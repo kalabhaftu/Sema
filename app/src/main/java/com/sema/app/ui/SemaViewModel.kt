@@ -95,6 +95,12 @@ class SemaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun setUiLanguage(language: AppLanguage) {
+        viewModelScope.launch {
+            prefs.setUiLanguage(language)
+        }
+    }
+
     fun setMonitoringEnabled(enabled: Boolean) {
         viewModelScope.launch { prefs.setMonitoringEnabled(enabled) }
     }
@@ -137,6 +143,14 @@ class SemaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setSpeakPayerName(enabled: Boolean) {
         viewModelScope.launch { prefs.setSpeakPayerName(enabled) }
+    }
+
+    fun setUsePhoneTtsForUnknownNames(enabled: Boolean) {
+        viewModelScope.launch { prefs.setUsePhoneTtsForUnknownNames(enabled) }
+    }
+
+    fun setRepeatCount(count: Int) {
+        viewModelScope.launch { prefs.setRepeatCount(count) }
     }
 
     fun setVerbosity(verbosity: VerbosityLevel) {

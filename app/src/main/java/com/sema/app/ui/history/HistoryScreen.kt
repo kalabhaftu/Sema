@@ -35,7 +35,7 @@ fun HistoryScreen(
     onReplayTransaction: (ParsedTransaction) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val lang = uiState.settings.language
+    val lang = uiState.settings.uiLanguage
     val isAm = lang == AppLanguage.AMHARIC
     var filter by remember { mutableStateOf(HistoryFilter.ALL) }
 

@@ -4,6 +4,7 @@ import com.sema.app.data.preferences.UserSettings
 import com.sema.app.domain.model.AppLanguage
 import com.sema.app.domain.model.ParsedTransaction
 import com.sema.app.domain.speech.AmharicClipSequenceBuilder
+import com.sema.app.domain.speech.AmharicNameMatcher
 import com.sema.app.domain.speech.AnnouncementGenerator
 import com.sema.app.domain.speech.NameNormalizer
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,7 +15,8 @@ import kotlinx.coroutines.sync.withLock
 
 class SpeechCoordinator(
     private val amharicEngine: AmharicClipEngine,
-    private val englishEngine: AndroidOfflineTtsEngine
+    private val englishEngine: AndroidOfflineTtsEngine,
+    private val nameMatcher: AmharicNameMatcher
 ) {
     private val speakMutex = Mutex()
 
@@ -36,10 +38,28 @@ class SpeechCoordinator(
 
     suspend fun speakTransaction(
         transaction: ParsedTransaction,
+        settings: UserSettings,
+        repeatCount: Int = 1,
+        repeatGapMs: Long = DEFAULT_REPEAT_GAP_MS
+    ): SpeechResult {
+        val times = repeatCount.coerceIn(1, 3)
+        var lastResult = SpeechResult(success = false, errorMessage = "Nothing to speak")
+        for (attempt in 1..times) {
+            lastResult = speakTransactionOnce(transaction, settings)
+            if (!lastResult.success) break
+            if (attempt < times) {
+                kotlinx.coroutines.delay(repeatGapMs)
+            }
+        }
+        return lastResult
+    }
+
+    private suspend fun speakTransactionOnce(
+        transaction: ParsedTransaction,
         settings: UserSettings
     ): SpeechResult {
         if (settings.language == AppLanguage.AMHARIC) {
-            val spokenPayer = if (settings.speakPayerName) {
+            val normalizedPayer = if (settings.speakPayerName) {
                 NameNormalizer.normalizeForSpeech(
                     rawName = transaction.payerOrRecipient,
                     customPronunciations = settings.customPronunciations
@@ -47,41 +67,126 @@ class SpeechCoordinator(
             } else {
                 null
             }
-            val hybridPlan = if (spokenPayer != null) {
+            val hybridPlan = if (normalizedPayer != null) {
                 AmharicClipSequenceBuilder.buildHybridPlan(transaction, settings.verbosity)
             } else {
                 null
             }
+            val allowPhoneFallback = settings.speakPayerName && settings.usePhoneTtsForUnknownNames
 
             return speakMutex.withLock {
                 _isSpeaking.value = true
                 _lastError.value = null
                 try {
-                    val result = if (hybridPlan != null && spokenPayer != null) {
-                        val preRes = amharicEngine.speakClips(
-                            clipIds = hybridPlan.prefixClips,
-                            speed = settings.speechSpeed,
-                            volume = settings.speechVolume,
-                            overrideSilentMode = settings.overrideSilentMode
+                    val result = if (hybridPlan != null && normalizedPayer != null) {
+                        val tokenMatches = nameMatcher.matchFullName(normalizedPayer)
+                        val matchedCount = tokenMatches.count { it.clipId != null }
+                        val allMatchedInPack = tokenMatches.isNotEmpty() && matchedCount == tokenMatches.size
+
+                        android.util.Log.i(
+                            "SpeechCoordinator",
+                            "Name='$normalizedPayer' matches=${tokenMatches.map { "${it.rawToken}->${it.clipId}" }} fallback=$allowPhoneFallback"
                         )
-                        val nameRes = englishEngine.speak(
-                            text = spokenPayer,
-                            speed = settings.speechSpeed,
-                            volume = settings.speechVolume,
-                            overrideSilentMode = settings.overrideSilentMode
-                        )
-                        val sufRes = amharicEngine.speakClips(
-                            clipIds = hybridPlan.suffixClips,
-                            speed = settings.speechSpeed,
-                            volume = settings.speechVolume,
-                            overrideSilentMode = settings.overrideSilentMode
-                        )
-                        val totalLatency = preRes.latencyMs + nameRes.latencyMs + sufRes.latencyMs
-                        SpeechResult(
-                            success = preRes.success && sufRes.success,
-                            latencyMs = totalLatency,
-                            errorMessage = nameRes.errorMessage ?: preRes.errorMessage ?: sufRes.errorMessage
-                        )
+
+                        if (allMatchedInPack || (matchedCount > 0 && !allowPhoneFallback)) {
+                            // Seamless single AudioTrack stream — 100% Roger ElevenLabs voice!
+                            val segments = buildList {
+                                hybridPlan.prefixClips.forEach { add(AmharicClipEngine.AudioSegment.Wav(it)) }
+                                tokenMatches.forEach { m ->
+                                    m.clipId?.let { add(AmharicClipEngine.AudioSegment.NameOgg(it)) }
+                                }
+                                hybridPlan.suffixClips.forEach { add(AmharicClipEngine.AudioSegment.Wav(it)) }
+                            }
+                            amharicEngine.speakSegments(
+                                segments = segments,
+                                speed = settings.speechSpeed,
+                                volume = settings.speechVolume,
+                                overrideSilentMode = settings.overrideSilentMode
+                            )
+                        } else if (matchedCount > 0 && allowPhoneFallback) {
+                            // Partial match + Android TTS fallback enabled for unmatched tokens only
+                            var totalLatency = 0L
+                            var lastErr: String? = null
+                            val preRes = amharicEngine.speakClips(
+                                clipIds = hybridPlan.prefixClips,
+                                speed = settings.speechSpeed,
+                                volume = settings.speechVolume,
+                                overrideSilentMode = settings.overrideSilentMode
+                            )
+                            totalLatency += preRes.latencyMs
+                            lastErr = preRes.errorMessage
+
+                            for (tm in tokenMatches) {
+                                val r = if (tm.clipId != null) {
+                                    amharicEngine.speakSegments(
+                                        segments = listOf(AmharicClipEngine.AudioSegment.NameOgg(tm.clipId)),
+                                        speed = settings.speechSpeed,
+                                        volume = settings.speechVolume,
+                                        overrideSilentMode = settings.overrideSilentMode
+                                    )
+                                } else {
+                                    englishEngine.speak(
+                                        text = tm.rawToken,
+                                        speed = settings.speechSpeed,
+                                        volume = settings.speechVolume,
+                                        overrideSilentMode = settings.overrideSilentMode
+                                    )
+                                }
+                                totalLatency += r.latencyMs
+                                if (r.errorMessage != null) lastErr = r.errorMessage
+                            }
+
+                            val sufRes = amharicEngine.speakClips(
+                                clipIds = hybridPlan.suffixClips,
+                                speed = settings.speechSpeed,
+                                volume = settings.speechVolume,
+                                overrideSilentMode = settings.overrideSilentMode
+                            )
+                            totalLatency += sufRes.latencyMs
+                            if (sufRes.errorMessage != null) lastErr = sufRes.errorMessage
+                            SpeechResult(
+                                success = preRes.success && sufRes.success,
+                                latencyMs = totalLatency,
+                                errorMessage = lastErr
+                            )
+                        } else if (allowPhoneFallback) {
+                            // No pack match & fallback ON: Android TTS for the full name
+                            val preRes = amharicEngine.speakClips(
+                                clipIds = hybridPlan.prefixClips,
+                                speed = settings.speechSpeed,
+                                volume = settings.speechVolume,
+                                overrideSilentMode = settings.overrideSilentMode
+                            )
+                            val nameRes = englishEngine.speak(
+                                text = normalizedPayer,
+                                speed = settings.speechSpeed,
+                                volume = settings.speechVolume,
+                                overrideSilentMode = settings.overrideSilentMode
+                            )
+                            val sufRes = amharicEngine.speakClips(
+                                clipIds = hybridPlan.suffixClips,
+                                speed = settings.speechSpeed,
+                                volume = settings.speechVolume,
+                                overrideSilentMode = settings.overrideSilentMode
+                            )
+                            SpeechResult(
+                                success = preRes.success && sufRes.success,
+                                latencyMs = preRes.latencyMs + nameRes.latencyMs + sufRes.latencyMs,
+                                errorMessage = nameRes.errorMessage ?: preRes.errorMessage ?: sufRes.errorMessage
+                            )
+                        } else {
+                            // No pack match & fallback OFF: pure fast clips without name
+                            val clipIds = AmharicClipSequenceBuilder.build(
+                                transaction = transaction,
+                                verbosity = settings.verbosity
+                            )
+                            amharicEngine.speakClips(
+                                clipIds = clipIds,
+                                speed = settings.speechSpeed,
+                                volume = settings.speechVolume,
+                                overrideSilentMode = settings.overrideSilentMode
+                            )
+                        }
                     } else {
                         val clipIds = AmharicClipSequenceBuilder.build(
                             transaction = transaction,
@@ -156,5 +261,9 @@ class SpeechCoordinator(
         amharicEngine.stop()
         englishEngine.stop()
         _isSpeaking.value = false
+    }
+
+    companion object {
+        const val DEFAULT_REPEAT_GAP_MS = 700L
     }
 }
