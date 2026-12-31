@@ -14,6 +14,7 @@ import com.sema.app.domain.model.ParsedTransaction
 import com.sema.app.domain.model.TransactionType
 import com.sema.app.domain.model.VerbosityLevel
 import com.sema.app.domain.speech.AnnouncementGenerator
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -41,6 +42,8 @@ class SemaViewModel(application: Application) : AndroidViewModel(application) {
 
     private val isScanningInbox = MutableStateFlow(false)
     private val lastScanResult = MutableStateFlow<InboxScanResult?>(null)
+    private var playbackJob: Job? = null
+    private var activePlaybackKey: String? = null
 
     private data class SpeechUiStatus(
         val isSpeaking: Boolean,
@@ -185,14 +188,21 @@ class SemaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun replayTransaction(tx: ParsedTransaction) {
-        val settings = uiState.value.settings
-        viewModelScope.launch {
-            speech.speakTransaction(tx, settings)
+        val key = tx.dedupKey
+        if (activePlaybackKey == key && playbackJob?.isActive == true) {
+            stopSpeaking()
+            return
         }
+        startInterruptingPlayback(key, tx)
     }
 
     fun playVoiceTest() {
         val settings = uiState.value.settings
+        val key = "voice_test"
+        if (activePlaybackKey == key && playbackJob?.isActive == true) {
+            stopSpeaking()
+            return
+        }
         val sampleTx = ParsedTransaction(
             bankId = settings.enabledBankIds.firstOrNull() ?: BankId.CBE,
             bankName = "Commercial Bank of Ethiopia (CBE)",
@@ -205,15 +215,32 @@ class SemaViewModel(application: Application) : AndroidViewModel(application) {
             timestampMillis = System.currentTimeMillis(),
             senderAddress = "CBE",
             rawMessage = "",
-            dedupKey = "voice_test",
+            dedupKey = key,
             isVerifiedBank = true
         )
-        viewModelScope.launch {
-            speech.speakTransaction(sampleTx, settings)
+        startInterruptingPlayback(key, sampleTx)
+    }
+
+    private fun startInterruptingPlayback(key: String, tx: ParsedTransaction) {
+        val settings = uiState.value.settings
+        playbackJob?.cancel()
+        speech.stopAll()
+        activePlaybackKey = key
+        playbackJob = viewModelScope.launch {
+            try {
+                speech.speakTransaction(tx, settings)
+            } finally {
+                if (activePlaybackKey == key) {
+                    activePlaybackKey = null
+                }
+            }
         }
     }
 
     fun stopSpeaking() {
+        playbackJob?.cancel()
+        playbackJob = null
+        activePlaybackKey = null
         speech.stopAll()
     }
 
