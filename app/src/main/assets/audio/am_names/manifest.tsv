@@ -68,7 +68,7 @@ binyam	ቢኒያም	Binyam|Biniam|Biniyam	1006
 desalegn	ደሳለኝ	Desalegn|Desallegn|Desealegn	1006
 tewodros	ተዎድሮስ	Tewodros|Thewodros	1006
 gebre	ገብረ	Gebre|Gebrei|Gebreu|Geibre	1000
-genet	ገነት	Genet|Gennet	999
+genet	ገነት	Genet|Gennet|Ghenet	999
 getahun	ጌታሁን	Getahun|Gietahun	988
 kedir	ከድር	Kedir|Kedr|Keidr	971
 amare	አማረ	Amare|Ammare	930
@@ -160,8 +160,8 @@ ibrahim	ኢብራሂም	Ibrahim|Ibbrahim	514
 martha	ማርታ	Martha|Marta	514
 addisu	አዲሱ	Addisu|Addiisu|Adisu|Adisua	512
 abel	አቤል	Abel	507
-seyoum	ስዩም	Seyoum|Syum|Syuom	504
-kiros	ኪሮስ	Kiros|Kirros	497
+seyoum	ስዩም	Seyoum|Syum|Syuom|Sium	504
+kiros	ኪሮስ	Kiros|Kirros|Kiross	497
 tariku	ታሪኩ	Tariku|Tarikua	496
 nigatu	ንጋቱ	Nigatu|Ngatu	495
 aster	አስቴር	Aster|Astier|Esther	492
@@ -202,7 +202,7 @@ tsega	ጸጋ	Tsega|Tsegaa|Tsegae|Tsegai|Tsegaie|Tsegau|Tsegga	420
 mitiku	ምትኩ	Mitiku	419
 azeb	አዜብ	Azeb	417
 gashaw	ጋሻው	Gashaw	415
-netsanet	ነፃነት	Netsanet	415
+netsanet	ነፃነት	Netsanet|Natsinet	415
 getaneh	ገታነህ	Getaneh	415
 debebe	ደበበ	Debebe	414
 eden	ኤደን	Eden|Eaden|Edden	411
@@ -479,7 +479,7 @@ befikadu	በፊካዱ	Befikadu	167
 ashebir	አሸቢር	Ashebir	166
 tezera	ተዘራ	Tezera|Tezerra	166
 asmelash	አስመላሽ	Asmelash|Asmellash	166
-gebrie	ገብሬ	Gebrie	165
+gebrie	ገብሬ	Gebrie|Ghebre	165
 hunde	ሁንደ	Hunde	165
 fenta	ፈንታ	Fenta	165
 abinet	አቢነት	Abinet	164
@@ -495,7 +495,7 @@ amsalu	አምሳሉ	Amsalu	161
 nuredin	ኑረዲን	Nuredin|Nuuredin	161
 hanan	ሀናን	Hanan|Henan	160
 dinku	ድንቁ	Dinku	160
-asnakech	አስናቀች	Asnakech	159
+asnakech	አስናቀች	Asnakech|Asnaketch	159
 ayana	አያና	Ayana|Ayanna	159
 dibaba	ዲባባ	Dibaba	159
 ruth	ሩት	Ruth|Ruit|Ruot|Rut	159
@@ -1119,7 +1119,7 @@ wagaye	ዋጋየ	Wagaye	59
 lulu	ሉሉ	Lulu	59
 giyorgis	ጊዮርጊስ	Giyorgis	59
 shewarega	ሸዋረጋ	Shewarega	59
-aregash	አረጋሽ	Aregash	59
+aregash	አረጋሽ	Aregash|Aragash	59
 mosisa	ሞሲሳ	Mosisa	59
 abdulfeta	አብዱልፈታ	Abdulfeta|Abduilfeta|Abdulfetta	59
 algansh	አልጋነሽ	Algansh|Alganesh	58
@@ -1353,7 +1353,7 @@ bulcha	ቡልቻ	Bulcha	47
 gossaye	ጎስሳየ	Gossaye	47
 berehanu	በረሃኑ	Berehanu	47
 agegn	አገኝ	Agegn	47
-debesay	ደበሳይ	Debesay	47
+debesay	ደበሳይ	Debesay|Debesai|Debessay	47
 hintsa	ሂንጻ	Hintsa	47
 firezer	ፊረዘር	Firezer	47
 hadas	ሃዳስ	Hadas	47
@@ -1728,7 +1728,6 @@ adefris	አደፍሪስ	Adefris	34
 gebissa	ገቢስሳ	Gebissa	34
 yifter	ዪፍተር	Yifter	34
 asires	አሲረስ	Asires	34
-kiross	ኪሮስ	Kiross	1
 gebreslassie	ገብረስላስሴ	Gebreslassie	1
 gebrechristos	ገብረክርስቶስ	Gebrechristos	1
 gebretinsae	ገብረትንሳኤ	Gebretinsae|Gebretensae	1
@@ -1768,7 +1767,6 @@ angesom	አንገሶም	Angesom	1
 asfaha	አስፋሃ	Asfaha	1
 awet	ዓወት	Awet	1
 chekole	ቸኮለ	Chekole	1
-debesai	ደበሳይ	Debesai|Debessay	1
 degol	ደጎል	Degol	1
 eyassu	ኢያሱ	Eyassu	1
 filmon	ፊልሞን	Filmon	1
@@ -1776,7 +1774,6 @@ gebreamlak	ገብረአምላክ	Gebreamlak	1
 gebrehawariat	ገብረሀዋርያት	Gebrehawariat	1
 gebreluel	ገብረልዑል	Gebreluel	1
 gerezgiher	ገረዝጊሄር	Gerezgiher	1
-ghebre	ገብሬ	Ghebre	1
 ghirmay	ግርማይ	Ghirmay	1
 girmai	ጊርማ	Girmai	1
 haben	ሀበን	Haben	1
@@ -1808,7 +1805,6 @@ selomon	ሰሎሞን	Selomon	1
 semereab	ሰመረአብ	Semereab	1
 sereke	ሰረቀ	Sereke	1
 shishay	ሽሻይ	Shishay	1
-sium	ስዩም	Sium	1
 takle	ታክለ	Takle	1
 teklehaymanot	ተክለሀይማኖት	Teklehaymanot	1
 teklit	ተክሊት	Teklit	1
@@ -1853,7 +1849,6 @@ fanus	ፋኑስ	Fanus	1
 faven	ፋቨን	Faven	1
 filmawit	ፊልማዊት	Filmawit	1
 freweini	ፍሬወይኒ	Freweini	1
-ghenet	ገነት	Ghenet	1
 girmaynesh	ግርማይነሽ	Girmaynesh	1
 hadass	ሀዳስ	Hadass|Haddas	1
 hareg	ሃረግ	Hareg	1
@@ -1875,7 +1870,6 @@ mana	ማና	Mana	1
 metshet	መፅሄት	Metshet	1
 milena	ሚለና	Milena	1
 mulugojjam	ሙሉጎጃም	Mulugojjam	1
-natsinet	ነፃነት	Natsinet	1
 nebiat	ነብያት	Nebiat	1
 rebka	ርብቃ	Rebka|Rebecca	1
 rehobot	ረሆቦት	Rehobot	1
@@ -1912,8 +1906,6 @@ afomia	አፎምያ	Afomia	1
 agere	ሀገሬ	Agere	1
 akberit	አክበሪት	Akberit	1
 amelmal	አመልማል	Amelmal	1
-aragash	አረጋሽ	Aragash	1
-asnaketch	አስናቀች	Asnaketch	1
 beriha	በሪሃ	Beriha	1
 bogalech	ቦጋለች	Bogalech	1
 debre	ደብሬ	Debre	1
