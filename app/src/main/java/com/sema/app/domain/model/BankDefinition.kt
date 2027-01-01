@@ -59,7 +59,7 @@ object SupportedBanks {
             englishSpokenName = "Dashen Bank",
             amharicName = "ዳሸን ባንክ",
             amharicSpokenName = "ዳሸን ባንክ",
-            defaultSenders = listOf("DashenBank", "DB SuperApp"),
+            defaultSenders = listOf("DashenBank", "Dashen Bank", "DB SuperApp"),
             isVerified = true,
             enabledByDefault = false
         ),
@@ -90,6 +90,16 @@ object SupportedBanks {
             amharicName = "ኤም-ፔሳ (M-PESA)",
             amharicSpokenName = "ኤም ፔሳ",
             defaultSenders = listOf("MPESA"),
+            isVerified = true,
+            enabledByDefault = false
+        ),
+        BankDefinition(
+            id = BankId.DECSI,
+            englishName = "DECSI (Dedebit Microfinance)",
+            englishSpokenName = "DECSI",
+            amharicName = "ደደቢት (DECSI)",
+            amharicSpokenName = "ደደቢት",
+            defaultSenders = listOf("DECSI"),
             isVerified = true,
             enabledByDefault = false
         ),

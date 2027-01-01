@@ -68,6 +68,7 @@ fun SetupWizardScreen(
     modifier: Modifier = Modifier
 ) {
     var step by remember { mutableIntStateOf(1) }
+    var importOldOnFinish by remember { mutableStateOf(true) }
     val totalSteps = 6
     val lang = uiState.settings.uiLanguage
     val isAm = lang == AppLanguage.AMHARIC
@@ -157,6 +158,8 @@ fun SetupWizardScreen(
                     hasSmsPermission = hasSmsPermission,
                     isScanning = uiState.isScanningInbox,
                     scanResultCount = uiState.lastInboxScanResult?.importedCount,
+                    importOldOnFinish = importOldOnFinish,
+                    onToggleImportOldOnFinish = { importOldOnFinish = it },
                     onRequestPermissions = onRequestPermissions,
                     onImportInboxSms = onImportInboxSms
                 )
@@ -193,6 +196,8 @@ fun SetupWizardScreen(
                     } else {
                         if (!hasSmsPermission) {
                             onRequestPermissions()
+                        } else if (importOldOnFinish && uiState.lastInboxScanResult == null) {
+                            onImportInboxSms()
                         }
                         onFinishSetup()
                     }
@@ -544,6 +549,8 @@ private fun StepFinishAndPermissions(
     hasSmsPermission: Boolean,
     isScanning: Boolean,
     scanResultCount: Int?,
+    importOldOnFinish: Boolean,
+    onToggleImportOldOnFinish: (Boolean) -> Unit,
     onRequestPermissions: () -> Unit,
     onImportInboxSms: () -> Unit
 ) {
@@ -598,6 +605,44 @@ private fun StepFinishAndPermissions(
     }
 
     if (hasSmsPermission) {
+        Surface(
+            onClick = { onToggleImportOldOnFinish(!importOldOnFinish) },
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(
+                1.dp,
+                if (importOldOnFinish) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+            ),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (isAm) "የቀድሞ የባንክ SMS መልእክቶች ይገቡ?" else "Import old bank SMS messages?",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = if (isAm) {
+                            "ሲጨርሱ ያለፉትን የባንክ ግብይቶች ሳያነብ ወደ ታሪክ ያስገባል።"
+                        } else {
+                            "Automatically adds past bank transactions to History when you finish (silent, no voice)."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Switch(
+                    checked = importOldOnFinish,
+                    onCheckedChange = onToggleImportOldOnFinish
+                )
+            }
+        }
+
         FilledTonalButton(
             onClick = onImportInboxSms,
             enabled = !isScanning,
@@ -610,7 +655,7 @@ private fun StepFinishAndPermissions(
                 Spacer(Modifier.width(10.dp))
             }
             Text(
-                text = if (isAm) "የቅርብ ጊዜ የባንክ መልእክቶችን ከስልክ አስገባ (አማራጭ)" else "Import Recent Bank SMS from Inbox (Optional)",
+                text = if (isAm) "አሁኑኑ ከስልክ አስገባ" else "Import Now from Inbox",
                 style = MaterialTheme.typography.labelLarge,
                 textAlign = TextAlign.Center
             )

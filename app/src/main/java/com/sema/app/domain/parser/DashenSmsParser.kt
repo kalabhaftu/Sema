@@ -11,15 +11,15 @@ class DashenSmsParser : BankSmsParser {
     private val bankDef = SupportedBanks.byId(BankId.DASHEN)
 
     private val creditedWithSenderRegex = Regex(
-        """account\s+'?([^'\s]+)'?\s+is\s+credited\s+with\s+ETB\s*([\d,]+(?:\.\d*)?)\s+from\s+.+?\s+Sender\s+Name:\s*([^,]+),.*?on\s+(\d{2}/\d{2}/\d{4}\s+at\s+\d{2}:\d{2}:\d{2}\s*[AP]M)""",
+        """(?:account|acct|acc|a/c)\s+'?([^'\s]+)'?\s+(?:is|has\s+been|was)\s+credited\s+with\s+(?:ETB|Birr|Br\.?)\s*([\d,]+(?:\.\d*)?)\s+(?:from|by)\s+.+?\s+Sender\s+Name:\s*([^,]+),.*?on\s+(\d{2}/\d{2}/\d{4}\s+at\s+\d{2}:\d{2}:\d{2}\s*[AP]M)""",
         RegexOption.IGNORE_CASE
     )
     private val creditedPlainRegex = Regex(
-        """account\s+'?([^'\s]+)'?\s+is\s+credited\s+with\s+ETB\s*([\d,]+(?:\.\d*)?)\s+on\s+(\d{2}/\d{2}/\d{4}\s+at\s+\d{2}:\d{2}:\d{2}\s*[AP]M)""",
+        """(?:account|acct|acc|a/c)\s+'?([^'\s]+)'?\s+(?:is|has\s+been|was)\s+credited\s+with\s+(?:ETB|Birr|Br\.?)\s*([\d,]+(?:\.\d*)?)\s+on\s+(\d{2}/\d{2}/\d{4}\s+at\s+\d{2}:\d{2}:\d{2}\s*[AP]M)""",
         RegexOption.IGNORE_CASE
     )
     private val debitedRegex = Regex(
-        """account\s+'?([^'\s]+)'?\s+is\s+debited\s+with\s+ETB\s*([\d,]+(?:\.\d*)?)\s+on\s+(\d{2}/\d{2}/\d{4}\s+at\s+\d{2}:\d{2}:\d{2}\s*[AP]M)""",
+        """(?:account|acct|acc|a/c)\s+'?([^'\s]+)'?\s+(?:is|has\s+been|was)\s+debited\s+(?:with|by)\s+(?:ETB|Birr|Br\.?)\s*([\d,]+(?:\.\d*)?)\s+on\s+(\d{2}/\d{2}/\d{4}\s+at\s+\d{2}:\d{2}:\d{2}\s*[AP]M)""",
         RegexOption.IGNORE_CASE
     )
     private val transferRegex = Regex(

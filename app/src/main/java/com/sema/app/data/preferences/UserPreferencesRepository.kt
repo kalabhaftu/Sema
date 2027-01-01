@@ -38,7 +38,8 @@ data class UserSettings(
     val enabledTransactionTypes: Set<TransactionType> = setOf(TransactionType.DEPOSIT),
     val speechSpeed: Float = 1.0f,
     val speechVolume: Float = 1.0f,
-    val overrideSilentMode: Boolean = false,
+    val overrideSilentMode: Boolean = true,
+    val autoBoostVolume: Boolean = true,
     val speakPayerName: Boolean = true,
     val usePhoneTtsForUnknownNames: Boolean = false,
     val repeatCount: Int = 2,
@@ -65,6 +66,7 @@ class UserPreferencesRepository(private val context: Context) {
         val SPEECH_SPEED = floatPreferencesKey("speech_speed")
         val SPEECH_VOLUME = floatPreferencesKey("speech_volume")
         val OVERRIDE_SILENT = booleanPreferencesKey("override_silent_mode")
+        val AUTO_BOOST_VOLUME = booleanPreferencesKey("auto_boost_volume")
         val SPEAK_PAYER_NAME = booleanPreferencesKey("speak_payer_name")
         val USE_PHONE_TTS_UNKNOWN_NAMES = booleanPreferencesKey("use_phone_tts_unknown_names")
         val REPEAT_COUNT = androidx.datastore.preferences.core.intPreferencesKey("repeat_count")
@@ -128,7 +130,8 @@ class UserPreferencesRepository(private val context: Context) {
             enabledTransactionTypes = txTypes,
             speechSpeed = (prefs[Keys.SPEECH_SPEED] ?: 1.0f).coerceIn(0.6f, 1.5f),
             speechVolume = (prefs[Keys.SPEECH_VOLUME] ?: 1.0f).coerceIn(0.1f, 1.0f),
-            overrideSilentMode = prefs[Keys.OVERRIDE_SILENT] ?: false,
+            overrideSilentMode = prefs[Keys.OVERRIDE_SILENT] ?: true,
+            autoBoostVolume = prefs[Keys.AUTO_BOOST_VOLUME] ?: true,
             speakPayerName = prefs[Keys.SPEAK_PAYER_NAME] ?: true,
             usePhoneTtsForUnknownNames = prefs[Keys.USE_PHONE_TTS_UNKNOWN_NAMES] ?: false,
             repeatCount = (prefs[Keys.REPEAT_COUNT] ?: 2).coerceIn(1, 3),
@@ -244,6 +247,10 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setOverrideSilentMode(override: Boolean) {
         context.semaDataStore.edit { it[Keys.OVERRIDE_SILENT] = override }
+    }
+
+    suspend fun setAutoBoostVolume(enabled: Boolean) {
+        context.semaDataStore.edit { it[Keys.AUTO_BOOST_VOLUME] = enabled }
     }
 
     suspend fun setSpeakPayerName(enabled: Boolean) {

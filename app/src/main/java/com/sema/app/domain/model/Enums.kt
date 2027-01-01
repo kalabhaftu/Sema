@@ -22,6 +22,7 @@ enum class BankId(val id: String) {
     DASHEN("dashen"),
     WEGAGEN("wegagen"),
     ANBESA("anbesa"),
+    DECSI("decsi"),
     MPESA("mpesa"),
     AWASH("awash"),
     NIB("nib"),

@@ -12,10 +12,10 @@ class WegagenSmsParser : BankSmsParser {
 
     // "Dear KALAB, A Deposit of ETB 50 has been made to your account number 1*****71830101 on 26 Dec, 2026 at 04:06 PM. Your current balance is ETB 50."
     private val depositRegex = Regex(
-        """A\s+Deposit\s+of\s+ETB\s*([\d,]+(?:\.\d*)?)\s+has\s+been\s+made\s+to\s+your\s+account\s+number\s+(\S+)\s+on\s+([^.]+?)\.\s+Your\s+current\s+balance""",
+        """(?:A\s+)?Deposit\s+of\s+(?:ETB|Birr|Br\.?)\s*([\d,]+(?:\.\d*)?)\s+has\s+been\s+made\s+to\s+your\s+(?:account|acct|acc)(?:\s+number)?\s+(\S+)\s+on\s+([^.]+?)\.\s+Your\s+(?:current|available)\s+balance""",
         RegexOption.IGNORE_CASE
     )
-    private val balanceRegex = Regex("""current\s+balance\s+is\s+ETB\s*([\d,]+(?:\.\d*)?)""", RegexOption.IGNORE_CASE)
+    private val balanceRegex = Regex("""(?:current|available)\s+balance\s*(?:is|:)\s*(?:ETB|Birr|Br\.?)\s*([\d,]+(?:\.\d*)?)""", RegexOption.IGNORE_CASE)
     private val idRegex = Regex("""\?id=([A-Z0-9]+)""", RegexOption.IGNORE_CASE)
 
     override fun parse(senderAddress: String, rawBody: String, timestampMillis: Long): ParsedTransaction? {

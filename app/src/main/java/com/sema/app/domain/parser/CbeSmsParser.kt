@@ -13,56 +13,56 @@ class CbeSmsParser : BankSmsParser {
 
     // 1. Mobile / P2P credit: "Your Account 1***5404 has been Credited with ETB 600.00 from Haftu G/mariam, on 13/04/2026 at 08:37:28 with Ref No FT26103Y9ZW7 Your Current Balance is ETB 902.67"
     private val creditedWithSenderRegex = Regex(
-        """account\s+(\S+)\s+has\s+been\s+credited\s+with\s+ETB\s*([\d,]+(?:\.\d*)?)\s+from\s+(.+?),\s+on\s+(\d{2}/\d{2}/\d{4})\s+at\s+(\d{2}:\d{2}:\d{2})\s+with\s+Ref\s+No\s+([A-Z0-9]+)""",
+        """(?:account|acct|acc|a/c)\s+(\S+)\s+(?:has\s+been|have\s+been|is|was)\s+credited\s+with\s+(?:ETB|Birr|Br\.?)\s*([\d,]+(?:\.\d*)?)\s+(?:from|by)\s+(.+?),\s+on\s+(\d{2}/\d{2}/\d{4})\s+at\s+(\d{2}:\d{2}:\d{2})\s+with\s+Ref\s+No\s+([A-Z0-9]+)""",
         RegexOption.IGNORE_CASE
     )
 
     // 2. Newer mobile banking credit: "You have received ETB 4,600.00 from account 1********2988 (Gebrekidan Redaei Abrha) to your account 1********5404. Your current balance is ETB 10,072.56"
     private val receivedFromAccountRegex = Regex(
-        """you\s+have\s+received\s+ETB\s*([\d,]+(?:\.\d*)?)\s+from\s+account\s+\S+\s*\(([^)]+)\)\s+to\s+your\s+account\s+(\S+?)\.""",
+        """you\s+have\s+received\s+(?:ETB|Birr|Br\.?)\s*([\d,]+(?:\.\d*)?)\s+from\s+(?:account|acct|acc|a/c)\s+\S+\s*\(([^)]+)\)\s+to\s+your\s+(?:account|acct|acc|a/c)\s+(\S+?)\.""",
         RegexOption.IGNORE_CASE
     )
 
     // 2b. Branch / inter-branch credit with payer before amount:
     // "Dear Haftu your Account 1********1291 has been credited by Measho Yikun Weldearegay with ETB 18000.00. Your Current Balance is ETB 31533.33."
     private val creditedByWithAmountRegex = Regex(
-        """account\s+(\S+)\s+has\s+been\s+credited\s+by\s+(.+?)\s+with\s+ETB\s*([\d,]+(?:\.\d*)?)\b""",
+        """(?:account|acct|acc|a/c)\s+(\S+)\s+(?:has\s+been|have\s+been|is|was)\s+credited\s+by\s+(.+?)\s+with\s+(?:ETB|Birr|Br\.?)\s*([\d,]+(?:\.\d*)?)\b""",
         RegexOption.IGNORE_CASE
     )
 
-    // 3. Branch / generic credit without payer: "your Account 1********5404 has been credited with ETB 5550.00. Your Current Balance is ETB 5552.56 ... BranchReceipt/FT263608W000&"
+    // 3. Branch / generic credit (with optional trailing "from/by <payer>" without timestamp):
     private val branchCreditedRegex = Regex(
-        """account\s+(\S+)\s+has\s+been\s+credited\s+with\s+ETB\s*([\d,]+(?:\.\d*)?)\b""",
+        """(?:account|acct|acc|a/c)\s+(\S+)\s+(?:has\s+been|have\s+been|is|was)\s+credited\s+with\s+(?:ETB|Birr|Br\.?)\s*([\d,]+(?:\.\d*)?)(?:\s+(?:from|by)\s+([^.,\n]+?))?(?=[.,\s]|$)""",
         RegexOption.IGNORE_CASE
     )
 
     // 4a. Outgoing transfer (apps.cbe): "You have transfered ETB 3,500.00 to Miss Tmnit on 05/05/2026 at 11:41:56 from your account 1*********5404"
     private val transferedToRegex = Regex(
-        """you\s+have\s+transfer+ed\s+ETB\s*([\d,]+(?:\.\d*)?)\s+to\s+(.+?)\s+on\s+(\d{2}/\d{2}/\d{4})\s+at\s+(\d{2}:\d{2}:\d{2})\s+from\s+your\s+account\s+(\S+?)\.""",
+        """you\s+have\s+transfer+ed\s+(?:ETB|Birr|Br\.?)\s*([\d,]+(?:\.\d*)?)\s+to\s+(.+?)\s+on\s+(\d{2}/\d{2}/\d{4})\s+at\s+(\d{2}:\d{2}:\d{2})\s+from\s+your\s+(?:account|acct|acc|a/c)\s+(\S+?)\.""",
         RegexOption.IGNORE_CASE
     )
 
     // 4b. Outgoing transfer (mbreciept): "You have successfully transferred ETB 9,700.00 from account 1********5404 to account 1********9227 (Medrek Gebremeden Kelkil)"
     private val transferredAccountRegex = Regex(
-        """you\s+have\s+successfully\s+transfer+ed\s+ETB\s*([\d,]+(?:\.\d*)?)\s+from\s+account\s+(\S+)\s+to\s+account\s+\S+\s*\(([^)]+)\)""",
+        """you\s+have\s+successfully\s+transfer+ed\s+(?:ETB|Birr|Br\.?)\s*([\d,]+(?:\.\d*)?)\s+from\s+(?:account|acct|acc|a/c)\s+(\S+)\s+to\s+(?:account|acct|acc|a/c)\s+\S+\s*\(([^)]+)\)""",
         RegexOption.IGNORE_CASE
     )
 
     // 5a. Debit: "Account 1*********5404 has been debited with ETB 15.00"
     private val debitedRegex = Regex(
-        """account\s+(\S+)\s+has\s+been\s+debited\s+with\s+ETB\s*([\d,]+(?:\.\d*)?)""",
+        """(?:account|acct|acc|a/c)\s+(\S+)\s+(?:has\s+been|have\s+been|is|was)\s+debited\s+(?:with|by)\s+(?:ETB|Birr|Br\.?)\s*([\d,]+(?:\.\d*)?)""",
         RegexOption.IGNORE_CASE
     )
 
     // 5b. Debit transaction: "A debit transaction of ETB 7.00 has occurred on your account 1********5404"
     // Also handles trailing period like "ETB 5.0. has occurred"
     private val debitTransactionRegex = Regex(
-        """a\s+debit\s+transaction\s+of\s+ETB\s*([\d,]+(?:\.\d*)?)\.?\s+has\s+occurred\s+on\s+your\s+account\s+(\S+?)\.""",
+        """a\s+debit\s+transaction\s+of\s+(?:ETB|Birr|Br\.?)\s*([\d,]+(?:\.\d*)?)\.?\s+has\s+occurred\s+on\s+your\s+(?:account|acct|acc|a/c)\s+(\S+?)\.""",
         RegexOption.IGNORE_CASE
     )
 
     private val balanceRegex = Regex(
-        """current\s+balance\s+is\s+ETB\s*([\d,]+(?:\.\d*)?)""",
+        """(?:current|available)\s+balance\s*(?:is|:)\s*(?:ETB|Birr|Br\.?)\s*([\d,]+(?:\.\d*)?)""",
         RegexOption.IGNORE_CASE
     )
 
@@ -115,12 +115,13 @@ class CbeSmsParser : BankSmsParser {
             return buildTx(TransactionType.DEPOSIT, amount, payer, acct, balanceMinor, ref, null, timestampMillis, senderAddress, rawBody)
         }
 
-        // 3. Branch credit (no payer)
+        // 3. Branch credit (with optional payer after amount)
         branchCreditedRegex.find(body)?.let { m ->
             val acct = m.groupValues[1]
             val amount = AmountUtils.parseAmountToMinor(m.groupValues[2]) ?: return null
+            val payer = m.groupValues[3].trim().trimEnd(',', '.').ifBlank { null }
             val ref = urlRef?.takeWhile { it != '&' }
-            return buildTx(TransactionType.DEPOSIT, amount, null, acct, balanceMinor, ref, null, timestampMillis, senderAddress, rawBody)
+            return buildTx(TransactionType.DEPOSIT, amount, payer, acct, balanceMinor, ref, null, timestampMillis, senderAddress, rawBody)
         }
 
         // 4a. Outgoing transfer (apps.cbe)

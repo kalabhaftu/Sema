@@ -13,18 +13,18 @@ class BoaSmsParser : BankSmsParser {
     // "your account 2*****78 was credited with ETB 1,500.00 by Fanuel Haftu Gebremariam. Available Balance: ETB 2,341.64."
     // "your account 2*****78 was credited with ETB 300.00 from Telebirr by Reference DIN02T4AWS. Available Balance: ETB 1,219.27."
     private val creditedTelebirrRegex = Regex(
-        """account\s+(\S+)\s+was\s+credited\s+with\s+ETB\s*([\d,]+(?:\.\d*)?)\s+from\s+Telebirr\s+by\s+Reference\s+([A-Z0-9]+)\.""",
+        """(?:account|acct|acc|a/c)\s+(\S+)\s+(?:has\s+been|is|was)\s+credited\s+with\s+(?:ETB|Birr|Br\.?)\s*([\d,]+(?:\.\d*)?)\s+from\s+Telebirr\s+by\s+Reference\s+([A-Z0-9]+)\.""",
         RegexOption.IGNORE_CASE
     )
     private val creditedByRegex = Regex(
-        """account\s+(\S+)\s+was\s+credited\s+with\s+ETB\s*([\d,]+(?:\.\d*)?)\s+by\s+(.+?)\.\s+Available\s+Balance""",
+        """(?:account|acct|acc|a/c)\s+(\S+)\s+(?:has\s+been|is|was)\s+credited\s+(?:with\s+(?:ETB|Birr|Br\.?)\s*([\d,]+(?:\.\d*)?)\s+(?:by|from)\s+(.+?)|(?:by|from)\s+(.+?)\s+with\s+(?:ETB|Birr|Br\.?)\s*([\d,]+(?:\.\d*)?))\s*\.\s*(?:Available|Current)\s+Balance""",
         RegexOption.IGNORE_CASE
     )
     private val debitedRegex = Regex(
-        """account\s+(\S+)\s+was\s+debited\s+with\s+ETB\s*([\d,]+(?:\.\d*)?)\b""",
+        """(?:account|acct|acc|a/c)\s+(\S+)\s+(?:has\s+been|is|was)\s+debited\s+(?:with|by)\s+(?:ETB|Birr|Br\.?)\s*([\d,]+(?:\.\d*)?)\b""",
         RegexOption.IGNORE_CASE
     )
-    private val balanceRegex = Regex("""Available\s+Balance:\s*ETB\s*([\d,]+(?:\.\d*)?)""", RegexOption.IGNORE_CASE)
+    private val balanceRegex = Regex("""(?:Available|Current)\s+Balance\s*(?::|is)\s*(?:ETB|Birr|Br\.?)\s*([\d,]+(?:\.\d*)?)""", RegexOption.IGNORE_CASE)
     private val trxRegex = Regex("""\?trx=([A-Z0-9]+)""", RegexOption.IGNORE_CASE)
 
     override fun parse(senderAddress: String, rawBody: String, timestampMillis: Long): ParsedTransaction? {
@@ -46,8 +46,9 @@ class BoaSmsParser : BankSmsParser {
 
         creditedByRegex.find(body)?.let { m ->
             val acct = m.groupValues[1]
-            val amount = AmountUtils.parseAmountToMinor(m.groupValues[2]) ?: return null
-            val rawPayer = m.groupValues[3].trim()
+            val rawAmount = m.groupValues[2].ifBlank { m.groupValues[5] }
+            val amount = AmountUtils.parseAmountToMinor(rawAmount) ?: return null
+            val rawPayer = m.groupValues[3].ifBlank { m.groupValues[4] }.trim()
             val payer = if (rawPayer.startsWith("Atm Recycler", ignoreCase = true)) null else rawPayer
             return buildTx(TransactionType.DEPOSIT, amount, payer, acct, balanceMinor, slipTrx, timestampMillis, senderAddress, rawBody)
         }

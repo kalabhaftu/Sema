@@ -13,6 +13,7 @@ class BankParserRegistry {
         BankId.DASHEN to DashenSmsParser(),
         BankId.WEGAGEN to WegagenSmsParser(),
         BankId.ANBESA to AnbesaSmsParser(),
+        BankId.DECSI to DecsiSmsParser(),
         BankId.MPESA to MpesaSmsParser(),
         BankId.AWASH to ExperimentalGenericBankParser(BankId.AWASH),
         BankId.NIB to ExperimentalGenericBankParser(BankId.NIB),

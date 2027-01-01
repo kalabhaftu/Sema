@@ -19,6 +19,7 @@ class BankSmsParserTest {
         BankId.DASHEN,
         BankId.WEGAGEN,
         BankId.ANBESA,
+        BankId.DECSI,
         BankId.MPESA
     )
 
@@ -245,6 +246,48 @@ class BankSmsParserTest {
         assertNull(registry.parse("AnbesaBank", billPaid, 1700000000000L, allVerifiedBanks))
         assertNull(registry.parse("AnbesaBank", billReminder, 1700000000000L, allVerifiedBanks))
         assertNull(registry.parse("AnbesaBank", promo, 1700000000000L, allVerifiedBanks))
+    }
+
+    @Test
+    fun `decsi real deposit parses accurately and otp stays ignored`() {
+        val decsiDeposit = "Dear MR HAFTU GEBREMARIAM GEZAHAGN your Account 1019*****9402 has been credited with ETB 9000.00 via P2P payment. Your Current Balance is ETB 9000.00. Thank you for Banking with Adopay! https://mobileapp1.adopays.com/api/v1/ethbridge/transactions/reference-number/181318101178"
+        val txDecsi = registry.parse("DECSI", decsiDeposit, 1794820320000L, allVerifiedBanks)
+        assertNotNull(txDecsi)
+        assertEquals(BankId.DECSI, txDecsi!!.bankId)
+        assertEquals(TransactionType.DEPOSIT, txDecsi.transactionType)
+        assertEquals(9000_00L, txDecsi.amountMinor)
+        assertEquals(9000_00L, txDecsi.balanceMinor)
+        assertEquals("181318101178", txDecsi.reference)
+
+        assertNull(registry.parse("DECSI", "Your OTP is 123456 for DECSI mobile banking.", 1794820320000L, allVerifiedBanks))
+    }
+
+    @Test
+    fun `hardened bank wording variations parse safely without loosening negative guards`() {
+        val cbeVar = "Your acct 1****1291 was credited by Abebe Kebede with Birr 1,250.50. Available balance: Br. 5,000.00."
+        val txCbe = registry.parse("CBE", cbeVar, 1798776626461L, allVerifiedBanks)
+        assertNotNull(txCbe)
+        assertEquals(TransactionType.DEPOSIT, txCbe!!.transactionType)
+        assertEquals(1250_50L, txCbe.amountMinor)
+        assertEquals("Abebe Kebede", txCbe.payerOrRecipient)
+        assertEquals(5000_00L, txCbe.balanceMinor)
+
+        val dashenSpaceSender = "Dear Customer, your acct '5420******011' has been credited with ETB 750.00 on 15/07/2026 at 02:38:17 PM. Your current balance is ETB 900.00."
+        val txDashen = registry.parse("Dashen Bank", dashenSpaceSender, 1798776626461L, allVerifiedBanks)
+        assertNotNull(txDashen)
+        assertEquals(BankId.DASHEN, txDashen!!.bankId)
+        assertEquals(750_00L, txDashen.amountMinor)
+
+        val anbesaVar = "Dear Customer, your acct ******44638 was credited by Dawit Tesfaye with Br. 300.00. Available balance: ETB 1,000.00."
+        val txAnbesa = registry.parse("AnbesaBank", anbesaVar, 1798776626461L, allVerifiedBanks)
+        assertNotNull(txAnbesa)
+        assertEquals(BankId.ANBESA, txAnbesa!!.bankId)
+        assertEquals(300_00L, txAnbesa.amountMinor)
+        assertEquals("Dawit Tesfaye", txAnbesa.payerOrRecipient)
+
+        // Loose keyword mentions must never parse as deposits
+        assertNull(registry.parse("CBE", "Congratulations! Your account has been selected for a credited loan offer of ETB 50,000.", 1798776626461L, allVerifiedBanks))
+        assertNull(registry.parse("telebirr", "You received 10% cashback bonus on your next purchase!", 1798776626461L, allVerifiedBanks))
     }
 
     @Test

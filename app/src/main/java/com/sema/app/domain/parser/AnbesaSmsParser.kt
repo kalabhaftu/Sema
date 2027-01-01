@@ -12,16 +12,20 @@ class AnbesaSmsParser : BankSmsParser {
 
     // Verified BF6 deposit format:
     // "Dear customer, your account ******44638 has been credited with ETB 2,500 from GENFEL by KIDSTI MARIAM MITHGIGAZ MENDER EDIR on 2026-11-16 12:12. Your Current balance is ETB 4,041.27. For any query..."
+    private val creditByFirstRegex = Regex(
+        """(?:account|acct|acc|a/c)\s+(\S+)\s+(?:has\s+been|is|was)\s+credited\s+by\s+(.+?)\s+with\s+(?:ETB|Birr|Br\.?)\s*([\d,]+(?:\.\d*)?)""",
+        RegexOption.IGNORE_CASE
+    )
     private val creditWithSenderRegex = Regex(
-        """account\s+(\S+)\s+has\s+been\s+credited\s+with\s+ETB\s*([\d,]+(?:\.\d*)?)\s+(?:from|by)\s+(.+?)\s+on\s+([^.]+?)\.(?:\s+Your\s+Current\s+balance|$)""",
+        """(?:account|acct|acc|a/c)\s+(\S+)\s+(?:has\s+been|is|was)\s+credited\s+with\s+(?:ETB|Birr|Br\.?)\s*([\d,]+(?:\.\d*)?)\s+(?:from|by)\s+(.+?)\s+on\s+([^.]+?)\.(?:\s+Your\s+(?:Current|Available)\s+balance|$)""",
         RegexOption.IGNORE_CASE
     )
     private val creditSimpleRegex = Regex(
-        """account\s+(\S+)\s+has\s+been\s+credited\s+with\s+ETB\s*([\d,]+(?:\.\d*)?)(?:\s+on\s+([^.]+?))?\.""",
+        """(?:account|acct|acc|a/c)\s+(\S+)\s+(?:has\s+been|is|was)\s+credited\s+with\s+(?:ETB|Birr|Br\.?)\s*([\d,]+(?:\.\d*)?)(?:\s+on\s+([^.]+?))?\.""",
         RegexOption.IGNORE_CASE
     )
     private val balanceRegex = Regex(
-        """current\s+balance\s+is\s+ETB\s*([\d,]+(?:\.\d*)?)""",
+        """(?:current|available)\s+balance\s*(?:is|:)\s*(?:ETB|Birr|Br\.?)\s*([\d,]+(?:\.\d*)?)""",
         RegexOption.IGNORE_CASE
     )
     private val txIdRegex = Regex(
@@ -48,6 +52,28 @@ class AnbesaSmsParser : BankSmsParser {
 
         val balanceMinor = balanceRegex.find(body)?.groupValues?.get(1)?.let { AmountUtils.parseBalanceToMinor(it) }
         val ref = txIdRegex.find(body)?.groupValues?.get(1)
+
+        creditByFirstRegex.find(body)?.let { m ->
+            val acct = m.groupValues[1].trim()
+            val payer = m.groupValues[2].trim().trimEnd(',', '.').ifBlank { null }
+            val amount = AmountUtils.parseAmountToMinor(m.groupValues[3]) ?: return null
+            return ParsedTransaction(
+                bankId = bankId,
+                bankName = bankDef.englishName,
+                transactionType = TransactionType.DEPOSIT,
+                amountMinor = amount,
+                currency = "ETB",
+                payerOrRecipient = payer,
+                accountMasked = acct,
+                balanceMinor = balanceMinor,
+                reference = ref,
+                timestampMillis = timestampMillis,
+                senderAddress = senderAddress,
+                rawMessage = rawBody,
+                dedupKey = AmountUtils.computeDedupKey(bankId, TransactionType.DEPOSIT, ref, amount, timestampMillis, rawBody),
+                isVerifiedBank = true
+            )
+        }
 
         creditWithSenderRegex.find(body)?.let { m ->
             val acct = m.groupValues[1].trim()
