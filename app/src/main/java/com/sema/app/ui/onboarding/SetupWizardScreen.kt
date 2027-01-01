@@ -4,11 +4,13 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sema.app.R
 import com.sema.app.domain.model.AppLanguage
@@ -171,12 +174,14 @@ fun SetupWizardScreen(
                     onClick = { step-- },
                     modifier = Modifier
                         .weight(1f)
-                        .height(58.dp),
-                    shape = RoundedCornerShape(16.dp)
+                        .heightIn(min = 56.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                    shape = RoundedCornerShape(14.dp)
                 ) {
                     Text(
                         text = if (isAm) "ተመለስ" else "Back",
-                        style = MaterialTheme.typography.labelLarge
+                        style = MaterialTheme.typography.labelLarge,
+                        textAlign = TextAlign.Center
                     )
                 }
             }
@@ -194,8 +199,9 @@ fun SetupWizardScreen(
                 },
                 modifier = Modifier
                     .weight(1.4f)
-                    .height(58.dp),
-                shape = RoundedCornerShape(16.dp)
+                    .heightIn(min = 56.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                shape = RoundedCornerShape(14.dp)
             ) {
                 Text(
                     text = if (step < totalSteps) {
@@ -203,7 +209,8 @@ fun SetupWizardScreen(
                     } else {
                         if (isAm) "ጨርስ እና ጀምር" else "Finish Setup"
                     },
-                    style = MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge,
+                    textAlign = TextAlign.Center
                 )
             }
         }
@@ -393,10 +400,15 @@ private fun StepConfiguredSenders(
                 newSender = ""
             }
         },
-        modifier = Modifier.height(50.dp),
-        shape = RoundedCornerShape(12.dp)
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+        shape = RoundedCornerShape(14.dp)
     ) {
-        Text(if (isAm) "ላኪ ጨምር" else "Add Sender ID")
+        Text(
+            text = if (isAm) "ላኪ ጨምር" else "Add Sender ID",
+            style = MaterialTheme.typography.labelLarge,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
@@ -475,7 +487,8 @@ private fun StepVoiceTest(
         enabled = !isSpeaking,
         modifier = Modifier
             .fillMaxWidth()
-            .height(68.dp),
+            .heightIn(min = 68.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
         shape = RoundedCornerShape(18.dp)
     ) {
         if (isSpeaking) {
@@ -487,14 +500,16 @@ private fun StepVoiceTest(
             Spacer(Modifier.width(12.dp))
             Text(
                 text = if (isAm) "በማንበብ ላይ..." else "Speaking...",
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center
             )
         } else {
             Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(28.dp))
             Spacer(Modifier.width(12.dp))
             Text(
                 text = if (isAm) "የድምጽ ሙከራ አጫውት" else "Play Sample Voice",
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -568,10 +583,15 @@ private fun StepFinishAndPermissions(
             if (!hasSmsPermission) {
                 FilledTonalButton(
                     onClick = onRequestPermissions,
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
                     shape = RoundedCornerShape(14.dp)
                 ) {
-                    Text(if (isAm) "የSMS ፍቃድ ስጥ" else "Grant SMS Permission")
+                    Text(
+                        text = if (isAm) "የSMS ፍቃድ ስጥ" else "Grant SMS Permission",
+                        style = MaterialTheme.typography.labelLarge,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }
@@ -581,7 +601,8 @@ private fun StepFinishAndPermissions(
         FilledTonalButton(
             onClick = onImportInboxSms,
             enabled = !isScanning,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
             shape = RoundedCornerShape(14.dp)
         ) {
             if (isScanning) {
@@ -590,7 +611,8 @@ private fun StepFinishAndPermissions(
             }
             Text(
                 text = if (isAm) "የቅርብ ጊዜ የባንክ መልእክቶችን ከስልክ አስገባ (አማራጭ)" else "Import Recent Bank SMS from Inbox (Optional)",
-                style = MaterialTheme.typography.labelLarge
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center
             )
         }
     }

@@ -7,12 +7,14 @@ import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -41,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sema.app.domain.model.AppLanguage
 import com.sema.app.domain.model.AppThemeMode
@@ -112,10 +115,12 @@ fun SettingsScreen(
                             label = {
                                 Text(
                                     text = if (lang == AppLanguage.AMHARIC) "አማርኛ" else "English",
-                                    style = MaterialTheme.typography.labelLarge
+                                    style = MaterialTheme.typography.labelLarge,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                                 )
                             },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         )
                     }
                 }
@@ -133,10 +138,12 @@ fun SettingsScreen(
                             label = {
                                 Text(
                                     text = if (lang == AppLanguage.AMHARIC) "አማርኛ" else "English",
-                                    style = MaterialTheme.typography.labelLarge
+                                    style = MaterialTheme.typography.labelLarge,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                                 )
                             },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         )
                     }
                 }
@@ -148,9 +155,14 @@ fun SettingsScreen(
                                 context.startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA))
                             }
                         },
-                        shape = RoundedCornerShape(12.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+                        shape = RoundedCornerShape(14.dp)
                     ) {
-                        Text("Check / Install Offline English Voice Data")
+                        Text(
+                            text = "Check / Install Offline English Voice Data",
+                            textAlign = TextAlign.Center
+                        )
                     }
                 }
             }
@@ -163,8 +175,9 @@ fun SettingsScreen(
                     text = if (isAm) "የቀለም ገጽታ" else "Color Theme",
                     style = MaterialTheme.typography.titleMedium
                 )
-                androidx.compose.foundation.layout.FlowRow(
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     AppThemeStyle.entries.forEach { style ->
@@ -174,9 +187,12 @@ fun SettingsScreen(
                             label = {
                                 Text(
                                     text = if (isAm) style.labelAm else style.labelEn,
-                                    style = MaterialTheme.typography.labelLarge
+                                    style = MaterialTheme.typography.labelLarge,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(vertical = 4.dp)
                                 )
-                            }
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp)
                         )
                     }
                 }
@@ -185,7 +201,11 @@ fun SettingsScreen(
                     text = if (isAm) "ብሩህ / ጨለማ ሁኔታ" else "Appearance Mode",
                     style = MaterialTheme.typography.titleMedium
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     AppThemeMode.entries.forEach { mode ->
                         FilterChip(
                             selected = settings.themeMode == mode,
@@ -193,10 +213,12 @@ fun SettingsScreen(
                             label = {
                                 Text(
                                     text = if (isAm) mode.labelAm else mode.labelEn,
-                                    style = MaterialTheme.typography.labelLarge
+                                    style = MaterialTheme.typography.labelLarge,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(vertical = 4.dp)
                                 )
                             },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.heightIn(min = 48.dp)
                         )
                     }
                 }
@@ -307,7 +329,11 @@ fun SettingsScreen(
                     text = if (isAm) "አዲስ SMS ሲገባ ስንት ጊዜ ይነበብ" else "Repeat Incoming Announcement",
                     style = MaterialTheme.typography.titleMedium
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     listOf(1, 2, 3).forEach { count ->
                         FilterChip(
                             selected = settings.repeatCount == count,
@@ -315,9 +341,12 @@ fun SettingsScreen(
                             label = {
                                 Text(
                                     text = if (isAm) "${count}× ጊዜ" else "${count}×",
-                                    style = MaterialTheme.typography.labelMedium
+                                    style = MaterialTheme.typography.labelLarge,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(vertical = 4.dp)
                                 )
-                            }
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp)
                         )
                     }
                 }
@@ -327,7 +356,11 @@ fun SettingsScreen(
                     text = if (isAm) "የንግግር ዝርዝር ሁኔታ" else "Announcement Verbosity",
                     style = MaterialTheme.typography.titleMedium
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     VerbosityLevel.entries.forEach { level ->
                         FilterChip(
                             selected = settings.verbosity == level,
@@ -335,9 +368,12 @@ fun SettingsScreen(
                             label = {
                                 Text(
                                     text = if (isAm) level.labelAm else level.labelEn,
-                                    style = MaterialTheme.typography.labelMedium
+                                    style = MaterialTheme.typography.labelLarge,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(vertical = 4.dp)
                                 )
-                            }
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp)
                         )
                     }
                 }
@@ -346,14 +382,16 @@ fun SettingsScreen(
                 Button(
                     onClick = onPlayVoiceTest,
                     enabled = !uiState.isSpeaking,
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = if (isAm) "የድምጽ ሙከራ አጫውት" else "Test Selected Voice",
-                        style = MaterialTheme.typography.labelLarge
+                        style = MaterialTheme.typography.labelLarge,
+                        textAlign = TextAlign.Center
                     )
                 }
                 uiState.lastLatencyMs?.let { ms ->
@@ -443,9 +481,16 @@ fun SettingsScreen(
                             onAddGlobalSender(newSender)
                             newSender = ""
                         }
-                    }
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+                    shape = RoundedCornerShape(14.dp)
                 ) {
-                    Text(if (isAm) "ላኪ ጨምር" else "Add Custom Sender")
+                    Text(
+                        text = if (isAm) "ላኪ ጨምር" else "Add Custom Sender",
+                        style = MaterialTheme.typography.labelLarge,
+                        textAlign = TextAlign.Center
+                    )
                 }
 
                 settings.globalCustomSenders.forEach { sender ->
@@ -488,28 +533,44 @@ fun SettingsScreen(
                             spokenNameInput = ""
                         }
                     },
-                    shape = RoundedCornerShape(12.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+                    shape = RoundedCornerShape(14.dp)
                 ) {
-                    Text(if (isAm) "ማስተካከያ አስቀምጥ" else "Save Pronunciation Fix")
+                    Text(
+                        text = if (isAm) "ማስተካከያ አስቀምጥ" else "Save Pronunciation Fix",
+                        style = MaterialTheme.typography.labelLarge,
+                        textAlign = TextAlign.Center
+                    )
                 }
 
                 Spacer(Modifier.height(8.dp))
                 if (!hasSmsPermission) {
                     FilledTonalButton(
                         onClick = onRequestPermissions,
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
                         shape = RoundedCornerShape(14.dp)
                     ) {
-                        Text(if (isAm) "የSMS ፍቃድ ስጥ" else "Grant SMS Permission")
+                        Text(
+                            text = if (isAm) "የSMS ፍቃድ ስጥ" else "Grant SMS Permission",
+                            style = MaterialTheme.typography.labelLarge,
+                            textAlign = TextAlign.Center
+                        )
                     }
                 } else {
                     FilledTonalButton(
                         onClick = onImportInboxSms,
                         enabled = !uiState.isScanningInbox,
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
                         shape = RoundedCornerShape(14.dp)
                     ) {
-                        Text(if (isAm) "የቅርብ ጊዜ የባንክ መልእክቶችን አስገባ" else "Import Recent Bank SMS from Inbox")
+                        Text(
+                            text = if (isAm) "የቅርብ ጊዜ የባንክ መልእክቶችን አስገባ" else "Import Recent Bank SMS from Inbox",
+                            style = MaterialTheme.typography.labelLarge,
+                            textAlign = TextAlign.Center
+                        )
                     }
                     uiState.lastInboxScanResult?.let { res ->
                         Text(
@@ -530,12 +591,14 @@ fun SettingsScreen(
                                 context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                             }
                         },
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         Text(
                             text = if (isAm) "የባትሪ ገደብ አንሳ (ከበስተጀርባ እንዲሰራ)" else "Allow Unrestricted Background Battery",
-                            style = MaterialTheme.typography.labelLarge
+                            style = MaterialTheme.typography.labelLarge,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }

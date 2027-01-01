@@ -18,6 +18,7 @@ class BankSmsParserTest {
         BankId.CBE_BIRR,
         BankId.DASHEN,
         BankId.WEGAGEN,
+        BankId.ANBESA,
         BankId.MPESA
     )
 
@@ -223,6 +224,27 @@ class BankSmsParserTest {
         assertEquals(TransactionType.TRANSFER_OUT, txMS.transactionType)
         val txMB = registry.parse("MPESA", mpesaBundle, 1700000000000L, allVerifiedBanks)!!
         assertEquals(TransactionType.WITHDRAWAL, txMB.transactionType)
+    }
+
+    @Test
+    fun `anbesa bank deposit parses and bill reminders or promos return null`() {
+        val deposit = "Dear customer, your account ******44638 has been credited with ETB 2,500 from GENFEL by KIDSTI MARIAM MITHGIGAZ MENDER EDIR on 2026-11-16 12:12. Your Current balance is ETB 4,041.27. For any query and information, please call 8803. AnbesaBank-LET'S GO FOR IT! https://receipt.anbesabank.et/download/v1/no.pdf"
+        val billPaid = "Dear Customer, Payment of ETB 330 for bill EQG2M3B2 has been received via LIB BANK Payment. Transaction ID: 6b2139a3ac67bd1585761ea4. Thank you."
+        val billReminder = "Dear Customer, Please pay ኣይተ ሃፍቱ ገ/ማርያም ገዛሃኝ's bill of 330 Birr for term ሕዳር 2019, issued by Wukro for water fee."
+        val promo = "ውድ ደንበኛችን፣ ባንካችን በቅርቡ ይፋ ያደረገውን አንበሳ ፕላስ (AnbesaPlus)..."
+
+        val tx = registry.parse("AnbesaBank", deposit, 1700000000000L, allVerifiedBanks)
+        assertNotNull(tx)
+        assertEquals(BankId.ANBESA, tx!!.bankId)
+        assertEquals(TransactionType.DEPOSIT, tx.transactionType)
+        assertEquals(2500_00L, tx.amountMinor)
+        assertEquals(4041_27L, tx.balanceMinor)
+        assertEquals("KIDSTI MARIAM MITHGIGAZ MENDER EDIR", tx.payerOrRecipient)
+        assertEquals("2026-11-16 12:12", tx.transactionDateTimeText)
+
+        assertNull(registry.parse("AnbesaBank", billPaid, 1700000000000L, allVerifiedBanks))
+        assertNull(registry.parse("AnbesaBank", billReminder, 1700000000000L, allVerifiedBanks))
+        assertNull(registry.parse("AnbesaBank", promo, 1700000000000L, allVerifiedBanks))
     }
 
     @Test

@@ -21,6 +21,7 @@ enum class BankId(val id: String) {
     CBE_BIRR("cbe_birr"),
     DASHEN("dashen"),
     WEGAGEN("wegagen"),
+    ANBESA("anbesa"),
     MPESA("mpesa"),
     AWASH("awash"),
     NIB("nib"),

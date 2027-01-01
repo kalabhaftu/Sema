@@ -74,6 +74,16 @@ object SupportedBanks {
             enabledByDefault = false
         ),
         BankDefinition(
+            id = BankId.ANBESA,
+            englishName = "Anbesa Bank (Lion International)",
+            englishSpokenName = "Anbesa Bank",
+            amharicName = "አንበሳ ባንክ (AnbesaBank)",
+            amharicSpokenName = "አንበሳ ባንክ",
+            defaultSenders = listOf("AnbesaBank", "LionBank", "LIB"),
+            isVerified = true,
+            enabledByDefault = true
+        ),
+        BankDefinition(
             id = BankId.MPESA,
             englishName = "M-PESA Ethiopia",
             englishSpokenName = "M-PESA",

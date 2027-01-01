@@ -250,6 +250,7 @@ object AmharicClipSequenceBuilder {
             BankId.CBE_BIRR -> "cbebirr"
             BankId.DASHEN -> "dashen"
             BankId.WEGAGEN -> "wegagen"
+            BankId.ANBESA -> "anbesa"
             BankId.MPESA -> "mpesa"
             BankId.AWASH -> "awash"
             BankId.NIB -> "nib"

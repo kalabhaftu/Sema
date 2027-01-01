@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sema.app.R
 import com.sema.app.domain.model.AppLanguage
@@ -172,12 +174,14 @@ fun DashboardScreen(
                         Spacer(Modifier.height(12.dp))
                         FilledTonalButton(
                             onClick = onRequestSmsPermission,
-                            modifier = Modifier.fillMaxWidth().height(52.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             Text(
                                 text = if (isAm) "የSMS ፍቃድ ስጥ" else "Grant SMS Permission",
-                                style = MaterialTheme.typography.labelLarge
+                                style = MaterialTheme.typography.labelLarge,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
@@ -288,14 +292,16 @@ fun DashboardScreen(
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(70.dp),
+                                    .heightIn(min = 68.dp),
+                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
                                 shape = RoundedCornerShape(18.dp)
                             ) {
                                 Icon(Icons.Rounded.Stop, contentDescription = null, modifier = Modifier.size(30.dp))
                                 Spacer(Modifier.width(10.dp))
                                 Text(
                                     text = if (isAm) "ድምጽ አቁም" else "Stop Speaking",
-                                    style = MaterialTheme.typography.titleLarge
+                                    style = MaterialTheme.typography.titleLarge,
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         } else {
@@ -303,7 +309,8 @@ fun DashboardScreen(
                                 onClick = onReplayLatest,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(70.dp),
+                                    .heightIn(min = 68.dp),
+                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
                                 shape = RoundedCornerShape(18.dp)
                             ) {
                                 Icon(
@@ -315,7 +322,8 @@ fun DashboardScreen(
                                 Text(
                                     text = if (isAm) "የመጨረሻውን ደግመህ አንብብ" else "Replay Last Announcement",
                                     style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }

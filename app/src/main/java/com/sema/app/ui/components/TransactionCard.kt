@@ -3,10 +3,12 @@ package com.sema.app.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sema.app.domain.model.AppLanguage
@@ -165,7 +168,8 @@ fun TransactionCard(
                 onClick = onReplay,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
+                    .heightIn(min = 56.dp),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Icon(
@@ -176,7 +180,8 @@ fun TransactionCard(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = if (language == AppLanguage.AMHARIC) "ደግመህ አንብብ" else "Read Aloud",
-                    style = MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge,
+                    textAlign = TextAlign.Center
                 )
             }
 
