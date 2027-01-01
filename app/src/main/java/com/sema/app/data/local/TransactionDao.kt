@@ -17,6 +17,9 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions ORDER BY timestampMillis DESC, id DESC LIMIT :limit")
     fun observeRecent(limit: Int = 100): Flow<List<TransactionEntity>>
 
+    @Query("SELECT * FROM transactions WHERE dedupKey = :dedupKey LIMIT 1")
+    suspend fun getByDedupKey(dedupKey: String): TransactionEntity?
+
     @Query("SELECT * FROM transactions ORDER BY timestampMillis DESC, id DESC LIMIT 1")
     suspend fun getLatest(): TransactionEntity?
 

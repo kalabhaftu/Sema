@@ -47,6 +47,10 @@ class AnnouncementForegroundService : Service() {
             val wakeLock = acquireShortWakeLock()
             try {
                 when (action) {
+                    ACTION_ANNOUNCE_SAVED -> {
+                        val dedupKey = intent.getStringExtra(EXTRA_DEDUP_KEY) ?: return@launch
+                        handleAnnounceSaved(dedupKey)
+                    }
                     ACTION_PROCESS_SMS -> {
                         val sender = intent.getStringExtra(EXTRA_SENDER) ?: return@launch
                         val body = intent.getStringExtra(EXTRA_BODY) ?: return@launch
@@ -66,6 +70,15 @@ class AnnouncementForegroundService : Service() {
             }
         }
         return START_NOT_STICKY
+    }
+
+    private suspend fun handleAnnounceSaved(dedupKey: String) {
+        val app = application as SemaApplication
+        val settings = app.preferencesRepository.snapshot()
+        if (!settings.monitoringEnabled) return
+        val tx = app.database.transactionDao().getByDedupKey(dedupKey)?.toDomain() ?: return
+        if (tx.transactionType !in settings.enabledTransactionTypes) return
+        speakTransaction(app, tx, settings, repeatCount = settings.repeatCount)
     }
 
     private suspend fun handleIncomingSms(sender: String, body: String, timestampMillis: Long) {
@@ -176,8 +189,10 @@ class AnnouncementForegroundService : Service() {
         private const val CHANNEL_ID = "sema_voice_announcements"
         private const val NOTIFICATION_ID = 1042
 
+        const val ACTION_ANNOUNCE_SAVED = "com.sema.app.action.ANNOUNCE_SAVED"
         const val ACTION_PROCESS_SMS = "com.sema.app.action.PROCESS_SMS"
         const val ACTION_REPLAY_LATEST = "com.sema.app.action.REPLAY_LATEST"
+        const val EXTRA_DEDUP_KEY = "extra_dedup_key"
         const val EXTRA_SENDER = "extra_sender"
         const val EXTRA_BODY = "extra_body"
         const val EXTRA_TIMESTAMP = "extra_timestamp"

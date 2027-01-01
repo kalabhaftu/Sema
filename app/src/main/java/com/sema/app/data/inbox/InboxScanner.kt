@@ -34,13 +34,17 @@ class InboxScanner(
             Telephony.Sms.BODY,
             Telephony.Sms.DATE
         )
-        val cursor = context.contentResolver.query(
-            Telephony.Sms.Inbox.CONTENT_URI,
-            projection,
-            null,
-            null,
-            "${Telephony.Sms.DATE} DESC"
-        ) ?: return@withContext InboxScanResult(0, 0)
+        val cursor = try {
+            context.contentResolver.query(
+                Telephony.Sms.Inbox.CONTENT_URI,
+                projection,
+                null,
+                null,
+                "${Telephony.Sms.DATE} DESC"
+            )
+        } catch (_: SecurityException) {
+            return@withContext InboxScanResult(0, 0)
+        } ?: return@withContext InboxScanResult(0, 0)
 
         cursor.use { c ->
             val addrIdx = c.getColumnIndex(Telephony.Sms.ADDRESS)

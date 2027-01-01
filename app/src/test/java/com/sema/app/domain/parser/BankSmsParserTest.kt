@@ -49,6 +49,28 @@ class BankSmsParserTest {
     }
 
     @Test
+    fun `cbe branch credit by payer with amount parses accurately`() {
+        val sms1 = "Dear  Haftu your Account 1********1291 has been credited by  Measho Yikun Weldearegay with ETB 18000.00. Your Current Balance is ETB 31533.33. Thank you for Banking with CBE! for Reciept https://apps.cbe.com.et:100/BranchReceipt/FT27001ZSH3S&54601291"
+        val tx1 = registry.parse("CBE", sms1, 1798776626461L, allVerifiedBanks)
+        assertNotNull(tx1)
+        assertEquals(BankId.CBE, tx1!!.bankId)
+        assertEquals(TransactionType.DEPOSIT, tx1.transactionType)
+        assertEquals(18000_00L, tx1.amountMinor)
+        assertEquals("Measho Yikun Weldearegay", tx1.payerOrRecipient)
+        assertEquals("FT27001ZSH3S", tx1.reference)
+        assertEquals(31533_33L, tx1.balanceMinor)
+
+        val sms2 = "Dear  Haftu your Account 1********1291 has been credited by KIFLOM BIRHANE AREGAWI with ETB 115. Your Current Balance is ETB 94311.19. Thank you for Banking with CBE! for Reciept https://apps.cbe.com.et:100/BranchReceipt/FT26360JDCGK&54601291"
+        val tx2 = registry.parse("CBE", sms2, 1798279119599L, allVerifiedBanks)
+        assertNotNull(tx2)
+        assertEquals(TransactionType.DEPOSIT, tx2!!.transactionType)
+        assertEquals(115_00L, tx2.amountMinor)
+        assertEquals("KIFLOM BIRHANE AREGAWI", tx2.payerOrRecipient)
+        assertEquals("FT26360JDCGK", tx2.reference)
+        assertEquals(94311_19L, tx2.balanceMinor)
+    }
+
+    @Test
     fun `cbe branch credit without payer and integer amount parses accurately`() {
         val sms = "Dear Mr Kalab your Account 1********5404 has been credited with ETB 10. Your Current Balance is ETB 14.33. Thank you for Banking with CBE! for Reciept https://apps.cbe.com.et:100/BranchReceipt/FT262038BB8P&16295404"
         val tx = registry.parse("CBE", sms, 1700000000000L, allVerifiedBanks)

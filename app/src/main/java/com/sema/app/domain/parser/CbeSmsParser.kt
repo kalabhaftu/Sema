@@ -23,6 +23,13 @@ class CbeSmsParser : BankSmsParser {
         RegexOption.IGNORE_CASE
     )
 
+    // 2b. Branch / inter-branch credit with payer before amount:
+    // "Dear Haftu your Account 1********1291 has been credited by Measho Yikun Weldearegay with ETB 18000.00. Your Current Balance is ETB 31533.33."
+    private val creditedByWithAmountRegex = Regex(
+        """account\s+(\S+)\s+has\s+been\s+credited\s+by\s+(.+?)\s+with\s+ETB\s*([\d,]+(?:\.\d*)?)\b""",
+        RegexOption.IGNORE_CASE
+    )
+
     // 3. Branch / generic credit without payer: "your Account 1********5404 has been credited with ETB 5550.00. Your Current Balance is ETB 5552.56 ... BranchReceipt/FT263608W000&"
     private val branchCreditedRegex = Regex(
         """account\s+(\S+)\s+has\s+been\s+credited\s+with\s+ETB\s*([\d,]+(?:\.\d*)?)\b""",
@@ -97,6 +104,15 @@ class CbeSmsParser : BankSmsParser {
             val payer = m.groupValues[2].trim()
             val acct = m.groupValues[3].trim()
             return buildTx(TransactionType.DEPOSIT, amount, payer, acct, balanceMinor, urlRef, null, timestampMillis, senderAddress, rawBody)
+        }
+
+        // 2b. Branch / inter-branch credit with payer before amount ("credited by <Name> with ETB <Amount>")
+        creditedByWithAmountRegex.find(body)?.let { m ->
+            val acct = m.groupValues[1].trim()
+            val payer = m.groupValues[2].trim().trimEnd(',', '.')
+            val amount = AmountUtils.parseAmountToMinor(m.groupValues[3]) ?: return null
+            val ref = urlRef?.takeWhile { it != '&' }
+            return buildTx(TransactionType.DEPOSIT, amount, payer, acct, balanceMinor, ref, null, timestampMillis, senderAddress, rawBody)
         }
 
         // 3. Branch credit (no payer)

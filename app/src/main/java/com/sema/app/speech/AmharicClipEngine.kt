@@ -38,6 +38,8 @@ class AmharicClipEngine(private val context: Context) : SpeechEngine {
     private val nameCache = LruCache<String, ShortArray>(128)
     private var targetSampleRate: Int = DEFAULT_SAMPLE_RATE
 
+    private val trackLock = Any()
+
     @Volatile
     private var activeAudioTrack: AudioTrack? = null
 
@@ -235,8 +237,9 @@ class AmharicClipEngine(private val context: Context) : SpeechEngine {
             val outBytes = ByteArrayOutputStream(32768)
             var inputDone = false
             var outputDone = false
+            val decodeDeadlineMs = System.currentTimeMillis() + DECODE_TIMEOUT_MS
 
-            while (!outputDone) {
+            while (!outputDone && System.currentTimeMillis() < decodeDeadlineMs) {
                 if (!inputDone) {
                     val inIdx = codec.dequeueInputBuffer(TIMEOUT_US)
                     if (inIdx >= 0) {
@@ -282,6 +285,11 @@ class AmharicClipEngine(private val context: Context) : SpeechEngine {
                         }
                     }
                 }
+            }
+
+            if (!outputDone) {
+                Log.w(TAG, "Timed out decoding OGG asset: $assetPath")
+                return null
             }
 
             val raw = outBytes.toByteArray()
@@ -417,7 +425,9 @@ class AmharicClipEngine(private val context: Context) : SpeechEngine {
             .setTransferMode(AudioTrack.MODE_STATIC)
             .build()
 
-        activeAudioTrack = track
+        synchronized(trackLock) {
+            activeAudioTrack = track
+        }
         try {
             track.write(pcm, 0, pcm.size)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && speed != 1.0f) {
@@ -429,14 +439,21 @@ class AmharicClipEngine(private val context: Context) : SpeechEngine {
             val expectedDurationMs = ((pcm.size * 1000L) / (sampleRate * speed)).toLong() + 180L
             val deadline = System.currentTimeMillis() + expectedDurationMs
             while (System.currentTimeMillis() < deadline) {
-                if (track.playState != AudioTrack.PLAYSTATE_PLAYING) break
-                if (track.playbackHeadPosition >= pcm.size) break
+                val stillPlaying = runCatching {
+                    track.playState == AudioTrack.PLAYSTATE_PLAYING &&
+                        track.playbackHeadPosition < pcm.size
+                }.getOrDefault(false)
+                if (!stillPlaying) break
                 Thread.sleep(25L)
             }
         } catch (_: InterruptedException) {
             // Stopped cleanly
         } finally {
-            activeAudioTrack = null
+            synchronized(trackLock) {
+                if (activeAudioTrack === track) {
+                    activeAudioTrack = null
+                }
+            }
             runCatching {
                 if (track.playState == AudioTrack.PLAYSTATE_PLAYING) track.stop()
                 track.release()
@@ -451,13 +468,13 @@ class AmharicClipEngine(private val context: Context) : SpeechEngine {
     }
 
     override fun stop() {
+        val track = synchronized(trackLock) {
+            activeAudioTrack.also { activeAudioTrack = null }
+        } ?: return
         runCatching {
-            activeAudioTrack?.let {
-                if (it.playState == AudioTrack.PLAYSTATE_PLAYING) it.stop()
-                it.release()
-            }
+            if (track.playState == AudioTrack.PLAYSTATE_PLAYING) track.stop()
+            track.release()
         }
-        activeAudioTrack = null
     }
 
     companion object {
@@ -467,5 +484,6 @@ class AmharicClipEngine(private val context: Context) : SpeechEngine {
         private const val DEFAULT_SAMPLE_RATE = 22050
         private const val DEFAULT_OPUS_RATE = 16000
         private const val TIMEOUT_US = 10_000L
+        private const val DECODE_TIMEOUT_MS = 5_000L
     }
 }
