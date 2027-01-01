@@ -99,6 +99,7 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(uiState.isLoaded) {
                     if (uiState.isLoaded) {
                         viewModel.warmupSelectedVoice()
+                        viewModel.checkForUpdates()
                     }
                 }
 
