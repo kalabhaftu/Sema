@@ -93,10 +93,10 @@ class AmharicNameMatcher {
         if (pKey.length < 2) return null
         phoneticMap[pKey]?.let { return it }
 
-        // 3. Bounded Levenshtein edit-distance inside same first-letter bucket
+        // 3. Strict Damerau-Levenshtein inside same first-letter bucket (prevents lazy false matches)
         val maxDist = when {
-            pKey.length >= 7 -> 2
-            pKey.length >= 4 -> 1
+            pKey.length >= 8 -> 2
+            pKey.length >= 5 -> 1
             else -> return null
         }
         val candidates = byFirstChar[pKey[0]] ?: return null
@@ -104,7 +104,7 @@ class AmharicNameMatcher {
         var bestDist = maxDist + 1
         for ((candKey, candId) in candidates) {
             if (kotlin.math.abs(candKey.length - pKey.length) > maxDist) continue
-            val d = levenshteinBounded(pKey, candKey, maxDist)
+            val d = damerauLevenshteinBounded(pKey, candKey, maxDist)
             if (d < bestDist) {
                 bestDist = d
                 bestId = candId
@@ -186,29 +186,30 @@ class AmharicNameMatcher {
             return sb.toString()
         }
 
-        fun levenshteinBounded(a: String, b: String, maxDist: Int): Int {
+        fun damerauLevenshteinBounded(a: String, b: String, maxDist: Int): Int {
             if (a == b) return 0
             val m = a.length
             val n = b.length
             if (kotlin.math.abs(m - n) > maxDist) return maxDist + 1
-            var prev = IntArray(n + 1) { it }
-            var curr = IntArray(n + 1)
+            val dp = Array(m + 1) { IntArray(n + 1) }
+            for (i in 0..m) dp[i][0] = i
+            for (j in 0..n) dp[0][j] = j
             for (i in 1..m) {
-                curr[0] = i
-                var rowMin = curr[0]
+                var rowMin = Int.MAX_VALUE
                 val ca = a[i - 1]
                 for (j in 1..n) {
-                    val cost = if (ca == b[j - 1]) 0 else 1
-                    val v = min(min(prev[j] + 1, curr[j - 1] + 1), prev[j - 1] + cost)
-                    curr[j] = v
+                    val cb = b[j - 1]
+                    val cost = if (ca == cb) 0 else 1
+                    var v = min(min(dp[i - 1][j] + 1, dp[i][j - 1] + 1), dp[i - 1][j - 1] + cost)
+                    if (i > 1 && j > 1 && ca == b[j - 2] && a[i - 2] == cb) {
+                        v = min(v, dp[i - 2][j - 2] + 1)
+                    }
+                    dp[i][j] = v
                     if (v < rowMin) rowMin = v
                 }
                 if (rowMin > maxDist) return maxDist + 1
-                val tmp = prev
-                prev = curr
-                curr = tmp
             }
-            return prev[n]
+            return dp[m][n]
         }
     }
 }
