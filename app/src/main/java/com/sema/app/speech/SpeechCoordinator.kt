@@ -1,5 +1,7 @@
 package com.sema.app.speech
 
+import android.content.Context
+import android.media.AudioManager
 import com.sema.app.data.preferences.UserSettings
 import com.sema.app.domain.model.AppLanguage
 import com.sema.app.domain.model.ParsedTransaction
@@ -12,11 +14,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 class SpeechCoordinator(
     private val amharicEngine: AmharicClipEngine,
     private val englishEngine: AndroidOfflineTtsEngine,
-    private val nameMatcher: AmharicNameMatcher
+    private val nameMatcher: AmharicNameMatcher,
+    private val context: Context? = null
 ) {
     private val speakMutex = Mutex()
 
@@ -41,7 +47,10 @@ class SpeechCoordinator(
         settings: UserSettings,
         repeatCount: Int = 1,
         repeatGapMs: Long = DEFAULT_REPEAT_GAP_MS
-    ): SpeechResult {
+    ): SpeechResult = withTemporaryVolumeBoost(
+        enabled = settings.autoBoostVolume,
+        overrideSilentMode = settings.overrideSilentMode
+    ) {
         val times = repeatCount.coerceIn(1, 3)
         var lastResult = SpeechResult(success = false, errorMessage = "Nothing to speak")
         for (attempt in 1..times) {
@@ -51,7 +60,43 @@ class SpeechCoordinator(
                 kotlinx.coroutines.delay(repeatGapMs)
             }
         }
-        return lastResult
+        lastResult
+    }
+
+    private suspend fun <T> withTemporaryVolumeBoost(
+        enabled: Boolean,
+        overrideSilentMode: Boolean,
+        block: suspend () -> T
+    ): T {
+        val appContext = context
+        if (!enabled || appContext == null) return block()
+
+        val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            ?: return block()
+        val streamType = if (overrideSilentMode) AudioManager.STREAM_ALARM else AudioManager.STREAM_MUSIC
+        var originalVolume: Int? = null
+        try {
+            val maxVol = audioManager.getStreamMaxVolume(streamType)
+            if (maxVol > 0) {
+                val currentVol = audioManager.getStreamVolume(streamType)
+                val targetVol = min(maxVol, max(1, (maxVol * BOOST_TARGET_FRACTION).roundToInt()))
+                if (currentVol < targetVol) {
+                    val boosted = runCatching {
+                        audioManager.setStreamVolume(streamType, targetVol, 0)
+                    }.isSuccess
+                    if (boosted) {
+                        originalVolume = currentVol
+                    }
+                }
+            }
+            return block()
+        } finally {
+            if (originalVolume != null) {
+                runCatching {
+                    audioManager.setStreamVolume(streamType, originalVolume, 0)
+                }
+            }
+        }
     }
 
     private suspend fun speakTransactionOnce(
@@ -265,5 +310,6 @@ class SpeechCoordinator(
 
     companion object {
         const val DEFAULT_REPEAT_GAP_MS = 700L
+        const val BOOST_TARGET_FRACTION = 0.85f
     }
 }

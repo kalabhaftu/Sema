@@ -1,5 +1,9 @@
 package com.sema.app.ui.dashboard
 
+import android.content.Context
+import android.content.Intent
+import android.media.AudioManager
+import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -67,9 +72,15 @@ fun DashboardScreen(
     onViewAllHistory: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val settings = uiState.settings
     val isAm = settings.uiLanguage == AppLanguage.AMHARIC
     val monitoringActive = settings.monitoringEnabled && hasSmsPermission
+    val activeStream = if (settings.overrideSilentMode) AudioManager.STREAM_ALARM else AudioManager.STREAM_MUSIC
+    val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+    val maxStreamVol = audioManager?.getStreamMaxVolume(activeStream) ?: 0
+    val currentStreamVol = audioManager?.getStreamVolume(activeStream) ?: maxStreamVol
+    val volumeIsLow = maxStreamVol > 0 && currentStreamVol.toFloat() / maxStreamVol < 0.3f && !settings.autoBoostVolume
 
     val enabledBankNames = settings.enabledBankIds.joinToString(", ") {
         val def = SupportedBanks.byId(it)
@@ -180,6 +191,55 @@ fun DashboardScreen(
                         ) {
                             Text(
                                 text = if (isAm) "የSMS ፍቃድ ስጥ" else "Grant SMS Permission",
+                                style = MaterialTheme.typography.labelLarge,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Low-volume warning banner when auto-boost is off and system stream is very low
+        if (volumeIsLow) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = DebitContainer,
+                    border = BorderStroke(1.dp, DebitAmber.copy(alpha = 0.45f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = if (isAm) "የስልኩ ድምጽ ዝቅተኛ ነው" else "Phone Volume Is Low",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = DebitAmber,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = if (isAm) {
+                                "ማስታወቂያው በግልጽ እንዲሰማ ድምጹን ከፍ ያድርጉ ወይም በቅንብሮች ውስጥ 'ድምጽ ዝቅ ሲል ለጊዜው ከፍ አድርግ' ያብሩ።"
+                            } else {
+                                "Turn up volume or enable 'Auto-boost volume & restore' in Settings so alerts are clearly heard."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color(0xFF1E293B)
+                        )
+                        FilledTonalButton(
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(Intent(Settings.ACTION_SOUND_SETTINGS))
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Text(
+                                text = if (isAm) "የድምጽ ቅንብር ክፈት" else "Open Sound Settings",
                                 style = MaterialTheme.typography.labelLarge,
                                 textAlign = TextAlign.Center
                             )

@@ -11,6 +11,9 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.sema.app.MainActivity
@@ -130,9 +133,29 @@ class AnnouncementForegroundService : Service() {
         settings: com.sema.app.data.preferences.UserSettings,
         repeatCount: Int = 1
     ) {
+        triggerShortVibration()
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.notify(NOTIFICATION_ID, buildNotification("Reading ${tx.bankName}: ${tx.formattedAmount()}"))
         app.speechCoordinator.speakTransaction(tx, settings, repeatCount = repeatCount)
+    }
+
+    private fun triggerShortVibration() {
+        runCatching {
+            val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val vm = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+                vm?.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            } ?: return
+            if (!vibrator.hasVibrator()) return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator.vibrate(VibrationEffect.createOneShot(220L, VibrationEffect.DEFAULT_AMPLITUDE))
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator.vibrate(220L)
+            }
+        }
     }
 
     private fun acquireShortWakeLock(): PowerManager.WakeLock? {

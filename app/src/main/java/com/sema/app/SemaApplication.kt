@@ -34,7 +34,8 @@ class SemaApplication : Application() {
         SpeechCoordinator(
             amharicEngine = amharicEngine,
             englishEngine = englishEngine,
-            nameMatcher = nameMatcher
+            nameMatcher = nameMatcher,
+            context = this
         )
     }
 }

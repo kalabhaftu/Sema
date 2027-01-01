@@ -27,6 +27,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
@@ -45,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.sema.app.BuildConfig
 import com.sema.app.domain.model.AppLanguage
 import com.sema.app.domain.model.AppThemeMode
 import com.sema.app.domain.model.AppThemeStyle
@@ -53,11 +55,15 @@ import com.sema.app.domain.model.SupportedBanks
 import com.sema.app.domain.model.TransactionType
 import com.sema.app.domain.model.VerbosityLevel
 import com.sema.app.ui.SemaUiState
+import com.sema.app.update.UpdateInfo
+import com.sema.app.update.UpdateState
+import java.io.File
 import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
     uiState: SemaUiState,
+    updateState: UpdateState,
     hasSmsPermission: Boolean,
     onRequestPermissions: () -> Unit,
     onSetLanguage: (AppLanguage) -> Unit,
@@ -71,6 +77,7 @@ fun SettingsScreen(
     onSetSpeechSpeed: (Float) -> Unit,
     onSetSpeechVolume: (Float) -> Unit,
     onSetOverrideSilentMode: (Boolean) -> Unit,
+    onSetAutoBoostVolume: (Boolean) -> Unit,
     onSetSpeakPayerName: (Boolean) -> Unit,
     onSetUsePhoneTtsForUnknownNames: (Boolean) -> Unit,
     onSetRepeatCount: (Int) -> Unit,
@@ -78,6 +85,10 @@ fun SettingsScreen(
     onPlayVoiceTest: () -> Unit,
     onSetCustomPronunciation: (String, String) -> Unit,
     onImportInboxSms: () -> Unit,
+    onCheckForUpdates: () -> Unit,
+    onDownloadAndInstallUpdate: (UpdateInfo) -> Unit,
+    onInstallDownloadedUpdate: (UpdateInfo, File) -> Unit,
+    onOpenUpdateInBrowser: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -271,6 +282,34 @@ fun SettingsScreen(
                     Switch(
                         checked = settings.overrideSilentMode,
                         onCheckedChange = onSetOverrideSilentMode
+                    )
+                }
+
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (isAm) "ድምጽ ዝቅ ሲል ለጊዜው ከፍ አድርግ" else "Auto-boost volume & restore",
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Text(
+                            text = if (isAm) {
+                                "ማስታወቂያ ሲነበብ ድምጹን ወደ 85% ከፍ አድርጎ ሲጨርስ ይመልሳል።"
+                            } else {
+                                "Temporarily raises volume to 85% during alerts, then restores your previous level."
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Switch(
+                        checked = settings.autoBoostVolume,
+                        onCheckedChange = onSetAutoBoostVolume
                     )
                 }
 
@@ -597,6 +636,154 @@ fun SettingsScreen(
                     ) {
                         Text(
                             text = if (isAm) "የባትሪ ገደብ አንሳ (ከበስተጀርባ እንዲሰራ)" else "Allow Unrestricted Background Battery",
+                            style = MaterialTheme.typography.labelLarge,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+        }
+
+        // 6. App Updates (GitHub Releases)
+        item {
+            SettingsSectionCard(title = if (isAm) "የመተግበሪያ ማዘመኛ" else "App Updates") {
+                Text(
+                    text = if (isAm) {
+                        "የአሁኑ ስሪት፦ v${BuildConfig.VERSION_NAME}"
+                    } else {
+                        "Current version: v${BuildConfig.VERSION_NAME}"
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                when (val state = updateState) {
+                    UpdateState.Idle -> Unit
+                    UpdateState.Checking -> {
+                        Text(
+                            text = if (isAm) "አዲስ ስሪት በመፈለግ ላይ..." else "Checking GitHub for updates...",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    is UpdateState.UpToDate -> {
+                        Text(
+                            text = state.message,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                    }
+                    is UpdateState.Available -> {
+                        Text(
+                            text = if (isAm) {
+                                "አዲስ ስሪት ተገኝቷል፦ v${state.info.versionName}"
+                            } else {
+                                "Update available: v${state.info.versionName}"
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        if (state.info.releaseNotes.isNotBlank()) {
+                            Text(
+                                text = state.info.releaseNotes,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Button(
+                            onClick = { onDownloadAndInstallUpdate(state.info) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Text(
+                                text = if (isAm) "አውርድ እና ጫን" else "Download & Install",
+                                style = MaterialTheme.typography.labelLarge,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                    is UpdateState.Downloading -> {
+                        Text(
+                            text = if (isAm) {
+                                "በማውረድ ላይ... ${state.progressPercent}%"
+                            } else {
+                                "Downloading v${state.info.versionName}... ${state.progressPercent}%"
+                            },
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        LinearProgressIndicator(
+                            progress = { state.progressPercent / 100f },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    is UpdateState.NeedsInstallPermission -> {
+                        Text(
+                            text = if (isAm) {
+                                "ከማይታወቅ ምንጭ መጫን ይፍቀዱ፤ ሲመለሱ መጫኑ በራሱ ይጀምራል።"
+                            } else {
+                                "Allow 'Install unknown apps' in Settings — installation will resume automatically when you return."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                        FilledTonalButton(
+                            onClick = { onInstallDownloadedUpdate(state.info, state.apkFile) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Text(
+                                text = if (isAm) "መጫን እንደገና ሞክር" else "Retry Install",
+                                style = MaterialTheme.typography.labelLarge,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                    is UpdateState.ReadyToInstall -> {
+                        FilledTonalButton(
+                            onClick = { onInstallDownloadedUpdate(state.info, state.apkFile) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Text(
+                                text = if (isAm) "የወረደውን አፕ ጫን" else "Install Downloaded Update",
+                                style = MaterialTheme.typography.labelLarge,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                    is UpdateState.Error -> {
+                        Text(
+                            text = state.message,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        OutlinedButton(
+                            onClick = { onOpenUpdateInBrowser(state.fallbackUrl) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Text(
+                                text = if (isAm) "በብራውዘር ክፈት" else "Open in Browser",
+                                style = MaterialTheme.typography.labelLarge,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+
+                if (updateState !is UpdateState.Downloading) {
+                    OutlinedButton(
+                        onClick = onCheckForUpdates,
+                        enabled = updateState !is UpdateState.Checking,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text(
+                            text = if (isAm) "አዲስ ስሪት ፈልግ" else "Check for Updates",
                             style = MaterialTheme.typography.labelLarge,
                             textAlign = TextAlign.Center
                         )

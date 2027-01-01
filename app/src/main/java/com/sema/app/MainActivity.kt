@@ -58,6 +58,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            val updateState by viewModel.updateState.collectAsStateWithLifecycle()
             SemaTheme(
                 themeStyle = uiState.settings.themeStyle,
                 themeMode = uiState.settings.themeMode
@@ -68,6 +69,7 @@ class MainActivity : ComponentActivity() {
                     val observer = LifecycleEventObserver { _, event ->
                         if (event == Lifecycle.Event.ON_RESUME) {
                             hasSmsPermission = checkSmsPermission()
+                            viewModel.onResumeCheckPendingInstall()
                         }
                     }
                     lifecycleOwner.lifecycle.addObserver(observer)
@@ -168,6 +170,7 @@ class MainActivity : ComponentActivity() {
                             )
                             SemaTab.SETTINGS -> SettingsScreen(
                                 uiState = uiState,
+                                updateState = updateState,
                                 hasSmsPermission = hasSmsPermission,
                                 onRequestPermissions = requestPermissions,
                                 onSetLanguage = viewModel::setLanguage,
@@ -181,6 +184,7 @@ class MainActivity : ComponentActivity() {
                                 onSetSpeechSpeed = viewModel::setSpeechSpeed,
                                 onSetSpeechVolume = viewModel::setSpeechVolume,
                                 onSetOverrideSilentMode = viewModel::setOverrideSilentMode,
+                                onSetAutoBoostVolume = viewModel::setAutoBoostVolume,
                                 onSetSpeakPayerName = viewModel::setSpeakPayerName,
                                 onSetUsePhoneTtsForUnknownNames = viewModel::setUsePhoneTtsForUnknownNames,
                                 onSetRepeatCount = viewModel::setRepeatCount,
@@ -188,6 +192,10 @@ class MainActivity : ComponentActivity() {
                                 onPlayVoiceTest = viewModel::playVoiceTest,
                                 onSetCustomPronunciation = viewModel::setCustomPronunciation,
                                 onImportInboxSms = viewModel::importRecentInboxSms,
+                                onCheckForUpdates = viewModel::checkForUpdates,
+                                onDownloadAndInstallUpdate = viewModel::downloadAndInstallUpdate,
+                                onInstallDownloadedUpdate = viewModel::installDownloadedUpdate,
+                                onOpenUpdateInBrowser = viewModel::openUpdateInBrowser,
                                 modifier = Modifier.padding(innerPadding)
                             )
                         }

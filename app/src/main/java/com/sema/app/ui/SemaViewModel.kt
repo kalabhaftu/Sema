@@ -12,15 +12,22 @@ import com.sema.app.domain.model.AppThemeStyle
 import com.sema.app.domain.model.BankId
 import com.sema.app.domain.model.ParsedTransaction
 import com.sema.app.domain.model.TransactionType
+import com.sema.app.BuildConfig
 import com.sema.app.domain.model.VerbosityLevel
 import com.sema.app.domain.speech.AnnouncementGenerator
+import com.sema.app.update.AppUpdater
+import com.sema.app.update.InstallOutcome
+import com.sema.app.update.UpdateInfo
+import com.sema.app.update.UpdateState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.File
 
 data class SemaUiState(
     val isLoaded: Boolean = false,
@@ -42,6 +49,10 @@ class SemaViewModel(application: Application) : AndroidViewModel(application) {
 
     private val isScanningInbox = MutableStateFlow(false)
     private val lastScanResult = MutableStateFlow<InboxScanResult?>(null)
+    private val _updateState = MutableStateFlow<UpdateState>(UpdateState.Idle)
+    val updateState: StateFlow<UpdateState> = _updateState.asStateFlow()
+    private var pendingInstallInfo: UpdateInfo? = null
+    private var pendingInstallApk: File? = null
     private var playbackJob: Job? = null
     private var activePlaybackKey: String? = null
 
@@ -158,6 +169,10 @@ class SemaViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { prefs.setOverrideSilentMode(override) }
     }
 
+    fun setAutoBoostVolume(enabled: Boolean) {
+        viewModelScope.launch { prefs.setAutoBoostVolume(enabled) }
+    }
+
     fun setSpeakPayerName(enabled: Boolean) {
         viewModelScope.launch { prefs.setSpeakPayerName(enabled) }
     }
@@ -253,6 +268,75 @@ class SemaViewModel(application: Application) : AndroidViewModel(application) {
                 lastScanResult.value = res
             } finally {
                 isScanningInbox.value = false
+            }
+        }
+    }
+
+    fun checkForUpdates() {
+        if (_updateState.value is UpdateState.Checking || _updateState.value is UpdateState.Downloading) return
+        viewModelScope.launch {
+            _updateState.value = UpdateState.Checking
+            _updateState.value = AppUpdater.checkForUpdate(BuildConfig.VERSION_NAME)
+        }
+    }
+
+    fun downloadAndInstallUpdate(info: UpdateInfo) {
+        if (_updateState.value is UpdateState.Downloading) return
+        val fallbackUrl = info.apkDownloadUrl ?: info.releasePageUrl
+        viewModelScope.launch {
+            _updateState.value = UpdateState.Downloading(info, 0)
+            val result = AppUpdater.downloadApk(app, info) { progress ->
+                _updateState.value = UpdateState.Downloading(info, progress)
+            }
+            val apkFile = result.getOrNull()
+            if (apkFile == null) {
+                val errMsg = result.exceptionOrNull()?.localizedMessage ?: "Download failed"
+                AppUpdater.openInBrowser(app, fallbackUrl)
+                _updateState.value = UpdateState.Error(
+                    message = "$errMsg — opened in browser",
+                    fallbackUrl = fallbackUrl
+                )
+                return@launch
+            }
+            launchApkInstall(info, apkFile)
+        }
+    }
+
+    fun installDownloadedUpdate(info: UpdateInfo, apkFile: File) {
+        launchApkInstall(info, apkFile)
+    }
+
+    fun onResumeCheckPendingInstall() {
+        val info = pendingInstallInfo ?: return
+        val apkFile = pendingInstallApk ?: return
+        if (AppUpdater.canRequestPackageInstalls(app)) {
+            launchApkInstall(info, apkFile)
+        }
+    }
+
+    fun openUpdateInBrowser(url: String) {
+        AppUpdater.openInBrowser(app, url)
+    }
+
+    private fun launchApkInstall(info: UpdateInfo, apkFile: File) {
+        when (AppUpdater.installApkOrOpenBrowser(app, apkFile, info.releasePageUrl)) {
+            InstallOutcome.NEEDS_PERMISSION -> {
+                pendingInstallInfo = info
+                pendingInstallApk = apkFile
+                _updateState.value = UpdateState.NeedsInstallPermission(info, apkFile)
+            }
+            InstallOutcome.LAUNCHED -> {
+                pendingInstallInfo = null
+                pendingInstallApk = null
+                _updateState.value = UpdateState.ReadyToInstall(info, apkFile)
+            }
+            InstallOutcome.FAILED_OPENED_BROWSER -> {
+                pendingInstallInfo = null
+                pendingInstallApk = null
+                _updateState.value = UpdateState.Error(
+                    message = "Install failed — opened release page in browser",
+                    fallbackUrl = info.releasePageUrl
+                )
             }
         }
     }
